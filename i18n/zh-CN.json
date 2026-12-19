@@ -1,7 +1,7 @@
 {
   "title": "磁铁换乘台",
   "subtitle": "东门大桥 · 03 号窗口",
-  "goal.default": "拼出正确的句子，帮助 16 位乘客上车。卡轨三次，值班结束。",
+  "goal.default": "拼出正确的句子，帮助 18 位乘客上车。卡轨三次，值班结束。",
   "hud.cleared": "放行",
   "hud.brass": "黄铜",
   "hud.jams": "卡轨",
@@ -37,7 +37,7 @@
   "first.prompt": "先点「今天在家」，开始护士的句子。",
   "first.confirmed": "再点「吃面」，拼成「我今天在家吃面」。",
   "end.won.title": "值班成功！",
-  "end.won.sub": "16 位乘客已全部上车。",
+  "end.won.sub": "{q} 位乘客已全部上车。",
   "end.lost.title": "轨道卡住了",
   "end.lost.sub": "累计三次卡轨，本次值班结束。",
   "cover.title": "磁铁\n换乘台",
@@ -96,5 +96,15 @@
   "blueprint.label": "句型",
   "voice.none": "未安装本地普通话语音。",
   "voice.mute": "请先开启音效。",
-  "topic.8": "末班车"
+  "topic.8": "末班车",
+  "goal.level": "拼出正确的句子，帮助 {q} 位乘客上车。卡轨三次，值班结束。",
+  "action.startLevel": "开始第 {n} 关",
+  "levels.title": "选择关卡",
+  "levels.note": "全部 9 关均已开放，可直接跳转任意章节。",
+  "levels.level": "第 {n} 关",
+  "levels.short": "{n}",
+  "levels.switch": "切换关卡",
+  "levels.play": "跳转第 {n} 关",
+  "levels.current": "当前关卡",
+  "levels.commuters": "{q} 位乘客"
 }

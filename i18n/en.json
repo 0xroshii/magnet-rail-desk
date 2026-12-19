@@ -1,7 +1,7 @@
 {
   "title": "Magnet Rail Desk",
   "subtitle": "Dongmen Bridge · Bay 03",
-  "goal.default": "Build Mandarin sentences to help 16 commuters board before the third rail jam.",
+  "goal.default": "Build Mandarin sentences to help 18 commuters board before the third rail jam.",
   "hud.cleared": "Cleared",
   "hud.brass": "Brass",
   "hud.jams": "Jams",
@@ -37,7 +37,7 @@
   "first.prompt": "Tap 今天在家 (today at home) to start the nurse’s request.",
   "first.confirmed": "Now add 吃面 to finish 我今天在家吃面.",
   "end.won.title": "Shift complete!",
-  "end.won.sub": "All 16 commuters are on board.",
+  "end.won.sub": "All {q} commuters are on board.",
   "end.lost.title": "Rail jammed",
   "end.lost.sub": "Three jams brought your shift to an end.",
   "cover.title": "Magnet\nRail Desk",
@@ -96,5 +96,15 @@
   "blueprint.label": "Blueprint",
   "voice.none": "No local Mandarin voice is installed.",
   "voice.mute": "Turn on sound to listen.",
-  "topic.8": "Final stops"
+  "topic.8": "Final stops",
+  "goal.level": "Build Mandarin sentences to help {q} commuters board before the third rail jam.",
+  "action.startLevel": "Start Level {n}",
+  "levels.title": "Choose a level",
+  "levels.note": "All 9 levels are open. Jump straight to any chapter.",
+  "levels.level": "Level {n}",
+  "levels.short": "L{n}",
+  "levels.switch": "Switch level",
+  "levels.play": "Play Wave {n}",
+  "levels.current": "Now playing",
+  "levels.commuters": "{q} commuters"
 }

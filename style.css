@@ -121,11 +121,30 @@ html:lang(zh) .seal { left: 89% }
 }
 .terminal { gap: .8em; color: #ffda91; font-size: 13px }
 .terminal svg { font-size: 22px; stroke-width: 1.6 }
-#timetable { flex: 1; display: flex; justify-content: space-between; list-style: none; padding: 0; position: relative }
-#timetable:before { content: ""; position: absolute; inset: 6px 20px auto; height: 2px; background: #9cb9a8 }
-.stop { display: grid; justify-items: center; gap: 7px; font: 700 14px var(--display); letter-spacing: .04em; z-index: 1 }
-.stop:before { content: ''; border-radius: 100%; width: 8px; height: 8px; border: 3px solid #f3e6c6; background: #0d3833 }
-.stop:first-child:before { border-color: #ffc367; background: #ffc367; box-shadow: 0 0 0 4px #ffc36738 }
+/* Nine open levels ride the route strip: every stop is a direct start. */
+#timetable { flex: 1; min-width: 0; display: flex; list-style: none; padding: 0; position: relative }
+#timetable:before { content: ""; position: absolute; inset: 13px 4% auto; height: 2px; background: #9cb9a8 }
+.stop-item { flex: 1 1 0; min-width: 0; display: flex; justify-content: center }
+.stop {
+  display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; min-width: 0; padding: 0 2px 2px;
+  border-radius: 10px; color: var(--paper); font: 700 13px var(--display); letter-spacing: .04em; z-index: 1;
+}
+.stop-dot {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--display);
+  font-style: normal; background: #0d3833; border: 2px solid #f3e6c6; color: #f3e6c6;
+  transition: background-color .15s, border-color .15s;
+}
+.stop-code { white-space: nowrap }
+.stop-topic { font: 500 12px/1.2 var(--body); letter-spacing: 0; color: #c9dccf; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.stop[aria-pressed="true"] .stop-dot { background: #ffc367; border-color: #ffc367; color: #0d3833; box-shadow: 0 0 0 4px #ffc36738 }
+.stop[aria-pressed="true"] .stop-code { color: var(--gold) }
+.stop[aria-pressed="true"] .stop-topic { color: var(--paper) }
+.stop:hover .stop-dot { border-color: var(--gold) }
+#level-caption { display: none }
+@media (max-width: 1500px) and (min-width: 761px) {
+  .route { gap: 2.4vw }
+  .terminal span { display: none }
+}
 
 /* Passenger passes against the view from the booth */
 #world { min-height: calc(100svh - var(--header) - env(safe-area-inset-top)); display: flex; flex-direction: column }
@@ -141,7 +160,12 @@ html:lang(zh) .seal { left: 89% }
 }
 .board svg { width: 17px; margin-right: -5px; color: var(--gold) }
 #shift-clock { font: 700 17px var(--display); color: var(--gold); letter-spacing: .05em }
-#bay-code { border-left: 1px solid #fff5dc63; padding-left: 14px }
+#level-switch {
+  gap: 12px; min-height: 30px; margin-block: -3px; padding: 0 6px 0 14px; border-left: 1px solid #fff5dc63;
+  border-radius: 0 6px 6px 0; font: inherit; color: inherit; white-space: nowrap;
+}
+#level-switch:hover, #level-switch:focus-visible { background: #ffffff17 }
+.board #level-switch .chev { width: 16px; height: 16px; margin: 0 0 0 -4px; color: var(--gold) }
 #topic { font-weight: 500; font-size: 14px }
 #commuter-ledge { gap: clamp(12px,1.5vw,24px) }
 .pass {
@@ -284,6 +308,29 @@ dialog li::marker { color: var(--orange); font-weight: bold }
 #end-stats { font: 700 21px var(--display); margin-bottom: 20px }
 #end [data-ga-history-container] { width: 100%; color: var(--ink); border: 1px dashed #baab88; background: none; text-align: left; margin-bottom: 20px; font-size: 14px; border-radius: 10px }
 #end [data-ga-history-label] { margin: 0 0 8px }
+#end-levels { margin-top: 10px; min-height: 48px; font-size: 16px }
+
+/* Level picker: always-open chapters in a 3 × 3 timetable */
+#levels { width: min(580px,94vw) }
+.levels-note { margin: -8px 0 16px; font-size: 14px; color: #536059 }
+dialog .level-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px }
+dialog .level-grid li { margin: 0; padding: 0 }
+.level-card {
+  width: 100%; height: 100%; display: grid; justify-items: start; justify-content: stretch; align-content: start; gap: 2px; text-align: left;
+  padding: 10px 12px; min-height: 78px; border-radius: 12px; background: #fffdf5; border: 1.5px solid #dbcca9;
+}
+.level-card:hover { border-color: #508960; background: #fffef9 }
+.level-card[aria-current] { background: #e3f3df; border-color: #508960 }
+.level-num { font: 700 11px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--orange) }
+.level-code { font: 700 17px var(--display); color: var(--green); white-space: nowrap }
+.level-topic { font-size: 13px; line-height: 1.25; color: #43554e; font-weight: 500 }
+@media (max-width: 460px) {
+  dialog .level-grid { gap: 7px }
+  .level-card { padding: 8px 7px; min-height: 70px }
+  .level-code { font-size: 14px; letter-spacing: 0; white-space: normal; overflow-wrap: anywhere }
+  .level-num { font-size: 10px; letter-spacing: .06em }
+  .level-topic { font-size: 12px }
+}
 
 /* Fit the longer phrases and keep the printed title clear of the mountains. */
 .lockup h2 { word-spacing: .02em }
@@ -364,13 +411,17 @@ dialog li::marker { color: var(--orange); font-weight: bold }
   .route { min-height: 65px; padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom)); border-top-width: 3px }
   .terminal span { display: none }
   .terminal svg { width: 20px; height: 20px }
-  .stop { font-size: 11px; gap: 5px }
-  .stop:before { width: 7px; height: 7px; border-width: 2px }
-  #timetable:before { inset: 5px 14px auto }
+  .route { flex-wrap: wrap; row-gap: 6px; column-gap: 3vw; padding-top: 9px }
+  #level-caption { display: block; order: -1; width: 100%; text-align: center; font: 700 12px/1.2 var(--display); letter-spacing: .08em; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .stop { min-height: 40px; padding: 0; gap: 0 }
+  .stop-code, .stop-topic { display: none }
+  .stop-dot { width: 26px; height: 26px; font-size: 12px }
+  #timetable:before { inset: 13px 6% auto }
   #booth { flex-basis: clamp(165px,24svh,260px); padding-block: 12px 17px; background-position: 80% 50% }
   .booth-inner { margin: auto auto 0 }
   .board { padding: 6px 10px; gap: 8px; margin-bottom: 10px }
-  #bay-code { padding-left: 9px; font-size: 11px }
+  #bay-code { font-size: 11px }
+  #level-switch { gap: 7px; padding-left: 9px }
   #shift-clock { font-size: 14px }
   .board svg { height: 14px; margin-right: -4px }
   #topic { font-size: 12px }
@@ -555,6 +606,9 @@ dialog li::marker { color: var(--orange); font-weight: bold }
   #world:has(.long) .actions { margin-top: 13px }
   #world:has(.long) .actions button { min-height: 40px }
   #world:has(.long) #slip { font-size: 12px }
+  .poster { padding-bottom: 26svh }
+  .route { min-height: 0; row-gap: 3px; padding-block: 7px calc(7px + env(safe-area-inset-bottom)) }
+  #level-caption { font-size: 11px }
 }
 
 /* A phone held sideways has room for a separate ticket column. */
@@ -643,6 +697,7 @@ dialog li::marker { color: var(--orange); font-weight: bold }
   #world:has(.long) .board :is(svg, #topic) { display: none }
   #world:has(.long) #shift-clock { font-size: 12px }
   #world:has(.long) #bay-code { padding: 0; border: none; font-size: 9px; letter-spacing: 0; white-space: nowrap }
+  #world:has(.long) #level-switch { padding: 0 2px; border: none; min-height: 24px; margin: 0; border-radius: 5px }
   #world:has(.long) #commuter-ledge { flex: 1; gap: 5px }
   #world:has(.long) .pass { --size: 30px; padding: 5px; width: calc(50% - 2.5px) }
   #world:has(.long) .phrase { font-size: 12px }
@@ -708,6 +763,8 @@ body[data-study="1"] .pinyin-switch { display: none }
 .guide-sound-key { width: 24px; flex: none; color: var(--orange) }
 .guide-wave-card { margin-top: 8px }
 .guide-wave-card.active { background: #e3f3df; border-color: #508960 }
+.guide-wave-play { margin-top: 9px; min-height: 40px; padding: 0 14px; border-radius: 8px; background: var(--green); color: var(--paper); font-size: 14px }
+.guide-wave-play:after { content: '→'; font-weight: 700 }
 @media (max-height:800px) and (min-width:761px) {
   [data-study="1"] #booth { padding-block: 12px 17px; flex-basis: 170px }
   [data-study="1"] .pass { padding-block: 10px }

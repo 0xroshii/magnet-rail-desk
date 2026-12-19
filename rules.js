@@ -284,7 +284,8 @@
     },
   ];
 
-  const QUOTA = 16;
+  // 9 waves × 2 commuters = 18 commuters on a clean run from Wave 1.
+  const QUOTA = 18;
   const MAX_JAMS = 3;
 
   const STOCK_PARAMS = {
@@ -312,6 +313,15 @@
       throw new Error('Unknown rule parameter ' + ruleId + '.' + key);
     }
     ruleParams[ruleId][key] = value;
+  }
+
+  // Commuters still ahead when a shift starts at wave k (0-based): Level 1 = 18 … Level 9 = 2.
+  function clampWave(k) {
+    const n = Math.floor(Number(k));
+    return Number.isFinite(n) ? Math.max(0, Math.min(WAVES.length - 1, n)) : 0;
+  }
+  function remainingQuota(k) {
+    return WAVES.slice(clampWave(k)).reduce((sum, w) => sum + w.commuters.length, 0);
   }
 
   function getWave(idx) {
@@ -536,9 +546,21 @@
       linLineKey: 'lin.start',
       patienceBonus: 0,
       tightUrgency: false,
+      startWave: 0,
       _hiddenSalt: ((seed >>> 0) * 2654435761) >>> 0,
     };
     loadWaveIntoState(S, 0);
+    S.preview = evaluateDraft(S);
+    S.pressure = computePressure(S);
+    return S;
+  }
+
+  // Begin the shift at any wave (level select). Quota shrinks to the commuters left from that wave on.
+  function startAtWave(S, k) {
+    const wave = clampWave(k);
+    S.startWave = wave;
+    S.quota = remainingQuota(wave);
+    loadWaveIntoState(S, wave);
     S.preview = evaluateDraft(S);
     S.pressure = computePressure(S);
     return S;
@@ -912,13 +934,15 @@
     },
     setup(S, task) {
       const spec = task && task.spec ? task.spec : (task || {});
-      S.quota = Number.isSafeInteger(spec.quota) ? spec.quota : QUOTA;
+      const startWave = clampWave(spec.startWave || 0);
+      S.startWave = startWave;
+      S.quota = Number.isSafeInteger(spec.quota) ? spec.quota : remainingQuota(startWave);
       S.maxJams = Number.isSafeInteger(spec.maxJams) ? spec.maxJams : MAX_JAMS;
       S.brass = Number.isSafeInteger(spec.startBrass) ? spec.startBrass : 5;
       S.patienceBonus = spec.patienceBonus || 0;
       S.tightUrgency = Boolean(spec.tightUrgency);
       S._hiddenSalt = spec.hiddenSalt || 0;
-      loadWaveIntoState(S, spec.startWave || 0);
+      loadWaveIntoState(S, startWave);
       S.preview = evaluateDraft(S);
       S.pressure = computePressure(S);
     },
@@ -973,7 +997,7 @@
 
   const GAME_RULES = {
     init, status, actions, apply, progress, phase, tags,
-    SHIFTS, WAVES, evaluateDraft, predictDeltas,
+    SHIFTS, WAVES, QUOTA, evaluateDraft, predictDeltas, startAtWave, remainingQuota,
     structureParameters, setStructureParameter,
     env,
   };

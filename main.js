@@ -41,12 +41,23 @@
   };
 
   let K;
+  // Level select: a reset may begin at any wave. The kernel applies it before announcing the reset,
+  // so every view renders the chosen level once and Restart replays the same level.
+  const LEVELS = rules.WAVES.length;
+  const clampLevel = (k) => Math.max(0, Math.min(LEVELS - 1, Math.floor(Number(k)) || 0));
+  let pendingWave = 0;
   const runtime = window.GACreateRuntime(
     ENV_MANIFEST,
     { id: ENV_MANIFEST.id, version: ENV_MANIFEST.version },
-    (def) => (K = window.GAKernel(def)),
+    (def) => (K = window.GAKernel(def, (resetState) => (seed) =>
+      resetState(seed, pendingWave ? (S) => rules.startAtWave(S, pendingWave) : undefined))),
     rules,
   );
+
+  const params = new URLSearchParams(location.search);
+  const initialSeed = Number(params.get('seed')) || 7;
+  // ?wave=1..9 links straight to a level; it also becomes the level a bare reset returns to.
+  const defaultWave = params.has('wave') ? clampLevel(Number(params.get('wave')) - 1) : 0;
 
   let lastSteppedActionId = '';
   // Defer window.__GA__ publication until state, listeners, and witnesses are fully initialized
@@ -56,17 +67,15 @@
       lastSteppedActionId = typeof act === 'string' ? act : ((act && act.id) || '');
       return runtime.api.step(act);
     },
-    reset: (seed) => {
+    reset: (seed, opts) => {
       lastSteppedActionId = '';
-      runtime.reset(seed);
+      pendingWave = clampLevel(opts && opts.wave != null ? opts.wave : defaultWave);
+      try { runtime.reset(seed); } finally { pendingWave = 0; }
     },
     env: runtime,
     structureParameters: rules.structureParameters,
     setStructureParameter: rules.setStructureParameter,
   };
-
-  const params = new URLSearchParams(location.search);
-  const initialSeed = Number(params.get('seed')) || 7;
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -434,9 +443,82 @@
     return node;
   };
 
-  for (const {time} of rules.SHIFTS) {
-    $('timetable').append(make('li', 'stop', time));
+  // Nine always-open levels: the cover's route strip, the in-game level dialog and the guide all use these.
+  const levelCode = (k) => {
+    const code = rules.WAVES[k].bayCode;
+    return isZh() ? '第' + code.slice(3) + '课' : code;
+  };
+  const levelTopic = (k) => T('topic.' + k);
+  const levelLabel = (k) => T('levels.level', {n: k + 1}) + ' · ' + levelCode(k) + ' · ' + levelTopic(k);
+  const currentLevel = () => clampLevel(K.S?.startWave || 0);
+
+  const stops = rules.WAVES.map((w, k) => {
+    const button = make('button', 'stop');
+    button.type = 'button';
+    button.dataset.level = k;
+    button.dataset.shift = w.shiftIndex;
+    button.append(make('i', 'stop-dot', String(k + 1)), make('span', 'stop-code'), make('span', 'stop-topic'));
+    button.addEventListener('click', () => selectLevel(k));
+    const li = make('li', 'stop-item');
+    li.append(button);
+    $('timetable').append(li);
+    return button;
+  });
+
+  function paintLevels(S) {
+    const level = clampLevel(S.startWave || 0);
+    stops.forEach((button, k) => {
+      const on = k === level;
+      button.setAttribute('aria-pressed', on);
+      button.setAttribute('aria-label', levelLabel(k));
+      button.querySelector('.stop-code').textContent = levelCode(k);
+      button.querySelector('.stop-topic').textContent = levelTopic(k);
+    });
+    $('level-caption').textContent = levelLabel(level);
+    const start = document.querySelector('[data-ga-ui="start"]');
+    start.textContent = level ? T('action.startLevel', {n: level + 1}) : T('action.start');
+    $('goal').textContent = T('goal.level', {q: rules.remainingQuota(level)});
   }
+
+  function selectLevel(k) {
+    G.reset(K.S?.seed || initialSeed, {wave: clampLevel(k)});
+  }
+  // Jump from anywhere (play, pause, results, guides) straight into a level.
+  function playLevel(k) {
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    selectLevel(k);
+    if (document.documentElement.dataset.gaState !== 'playing') {
+      document.querySelector('[data-ga-ui="start"]').click();
+    }
+  }
+
+  const levelsDialog = $('levels');
+  function renderLevelGrid() {
+    const level = currentLevel();
+    const playing = document.documentElement.dataset.gaState !== 'ready';
+    $('level-grid').replaceChildren(...rules.WAVES.map((w, k) => {
+      const button = make('button', 'level-card');
+      button.type = 'button';
+      button.dataset.level = k;
+      button.dataset.shift = w.shiftIndex;
+      if (k === level && playing) button.setAttribute('aria-current', 'true');
+      button.setAttribute('aria-label', levelLabel(k) + ' · ' + T('levels.commuters', {q: rules.remainingQuota(k)}));
+      button.append(make('span', 'level-num', T('levels.level', {n: k + 1})), make('b', 'level-code', levelCode(k)),
+        make('span', 'level-topic', levelTopic(k)));
+      button.addEventListener('click', () => playLevel(k));
+      const li = make('li', '');
+      li.append(button);
+      return li;
+    }));
+  }
+  function openLevels() {
+    if (levelsDialog.open) return;
+    renderLevelGrid();
+    levelsDialog.showModal();
+    (levelsDialog.querySelector('[aria-current]') || levelsDialog.querySelector('.level-card'))?.focus({preventScroll: true});
+  }
+  for (const button of document.querySelectorAll('[data-levels]')) button.addEventListener('click', openLevels);
+  $('level-switch').addEventListener('click', openLevels);
 
   function passenger(c, S) {
     const card = make('article', 'pass');
@@ -584,6 +666,8 @@
     el.langToggle.querySelector('span').textContent = isZh() ? 'EN' : '中文';
     el.mute.setAttribute('aria-label', T(audioEnabled ? 'action.soundOn' : 'action.mute'));
     el.valCleared.textContent = S.cleared + '/' + S.quota;
+    el.valCleared.parentElement.dataset.gaMax = S.quota;
+    paintLevels(S);
     el.valBrass.textContent = S.brass + '/' + S.maxBrass;
     el.valJams.textContent = S.jams + '/' + S.maxJams;
     el.valEdits.textContent = S.editsLeft + '/6';
@@ -594,6 +678,8 @@
     el.shiftClock.textContent = S.shiftTime;
     el.bayCode.textContent = isZh() ? '第' + S.bayCode.slice(3) + '课' : S.bayCode;
     $('topic').textContent = T('topic.' + S.waveIndex % rules.WAVES.length);
+    $('level-switch').setAttribute('aria-label', T('levels.switch') + ' · ' + el.bayCode.textContent + ' · ' + $('topic').textContent);
+    $('level-switch').title = T('levels.switch');
     el.linUnit.dataset.mood = S.linMood;
     el.commuterLedge.replaceChildren(...S.commuters.map(c => passenger(c, S)));
 
@@ -629,7 +715,7 @@
     if (ended) {
       el.endPanel.dataset.result = status;
       el.endTitle.textContent = T('end.' + status + '.title');
-      el.endSub.textContent = T('end.' + status + '.sub');
+      el.endSub.textContent = T('end.' + status + '.sub', {q: S.quota});
       el.endCause.hidden = status !== 'lost';
       el.endCause.textContent = T('hud.jams') + ' ' + el.valJams.textContent;
       el.endStats.textContent = el.valCleared.textContent + ' ' + T('hud.cleared') + '   ·   ' + S.score + ' ' + T('points');
@@ -697,7 +783,7 @@
   });
   window.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat ||
-        document.documentElement.dataset.gaState !== 'playing' || $('guide').open || el.studyGuide.open) return;
+        document.documentElement.dataset.gaState !== 'playing' || $('guide').open || el.studyGuide.open || levelsDialog.open) return;
     const id = /^[1-5]$/.test(event.key) ? 'tile-' + (Number(event.key) - 1) :
       event.key === 'Backspace' ? 'undo' : null;
     if (id) {
@@ -866,7 +952,18 @@
         const tip = document.createElement('div');
         tip.className = 'guide-wave-tip';
         tip.textContent = w.methodEn;
+        const k = ruleWaves.indexOf(rw);
         item.append(title, tip);
+        if (k >= 0) {
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'guide-wave-play';
+          play.dataset.level = k;
+          play.textContent = T('levels.play', {n: k + 1});
+          play.setAttribute('aria-label', T('levels.play', {n: k + 1}) + ' · ' + levelCode(k) + ' · ' + levelTopic(k));
+          play.addEventListener('click', () => playLevel(k));
+          item.append(play);
+        }
         list.append(item);
       });
       sec.append(list);
@@ -1013,7 +1110,7 @@
     };
   };
 
-  G.reset(initialSeed);
+  G.reset(initialSeed, {wave: defaultWave});
   setAudioEnabled(false, false);
   window.__GA__ = G;
   window.__GA_READY__ = true;

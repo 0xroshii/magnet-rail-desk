@@ -2,7 +2,7 @@
 
 [Play in English](https://0xroshii.github.io/magnet-rail-desk/) · [中文界面](https://0xroshii.github.io/magnet-rail-desk/?lang=zh-CN)
 
-Help 16 commuters board at Dongmen Bridge before the third rail jam. Eight rounds of puzzles cover 18 chapters of conversational Mandarin grammar.
+Help 18 commuters board at Dongmen Bridge before the third rail jam. Nine levels of puzzles cover 18 chapters of conversational Mandarin grammar.
 
 ## Play a shift
 
@@ -12,9 +12,13 @@ Help 16 commuters board at Dongmen Bridge before the third rail jam. Eight round
 
 Press **1–5** to pick a tile, **Backspace** to undo the turn’s changes, and **Escape** to pause or resume.
 
+## Levels
+
+All nine levels are open from the start. Pick one on the cover's route strip, switch mid-shift from the chapter badge on the station board or the Pause menu, or press **Play Wave N** in the Guide. A shift that starts at a later level only counts the passengers still ahead, from 18 at Level 1 down to 2 at Level 9. Link to a level directly with `?wave=1` to `?wave=9`.
+
 ## Study Mode
 
-Study Mode shows tone colors, English meanings and a live sentence blueprint. Expand the formula for a grammar tip. The **Guide** covers the five tones, tricky sounds and all eight sentence patterns. Turn on desk audio to hear examples if your browser has a local Mandarin voice.
+Study Mode shows tone colors, English meanings and a live sentence blueprint. Expand the formula for a grammar tip. The **Guide** covers the five tones, tricky sounds and all nine sentence patterns. Turn on desk audio to hear examples if your browser has a local Mandarin voice.
 
 Study Mode defaults to on in English and off in Chinese. Your choice is saved locally when browser storage is available. Use `?study=1` or `?study=0` to override the default. Pinyin stays visible in Study Mode and can be toggled separately when Study Mode is off.
 
