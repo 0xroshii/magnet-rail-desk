@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-ga-turn="round">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title data-i18n="title">Magnet Rail Desk</title>
+<meta name="theme-color" content="#0A1826" />
+<link rel="icon" type="image/png" href="icon.png" />
+<link rel="apple-touch-icon" href="icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="world" data-ga-world data-ga-art-stage>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header id="hud" class="station-bar" data-ga-hud>
+    <div class="station-brand">
+      <h1 class="station-title" data-ga-copy="title" data-i18n="title">Magnet Rail Desk</h1>
+      <span class="station-sub" data-ga-copy="subtitle" data-i18n="subtitle">Dongmen Bridge · Bay 03</span>
+      <span class="goal-pill" id="goal" data-ga-goal data-i18n="goal.default">Clear 16 before 3 jams</span>
+    </div>
+    <div class="station-meters">
+      <div class="meter-pill meter-cleared" id="meter-cleared" data-ga-meter="cleared" data-ga-min="0" data-ga-max="16">
+        <span class="meter-label" data-ga-meter-label data-i18n="hud.cleared">Cleared</span>
+        <span class="meter-val" id="val-cleared">0/16</span>
+      </div>
+      <div class="meter-pill meter-brass" id="meter-brass" data-ga-meter="brass" data-ga-min="0" data-ga-max="6">
+        <span class="meter-label" data-i18n="hud.brass">Brass</span>
+        <span class="meter-val" id="val-brass">5/6</span>
+      </div>
+      <div class="meter-pill meter-jams" id="meter-jams" data-ga-meter="jams" data-ga-min="0" data-ga-max="3" data-ga-threshold="3" data-ga-fail="above" data-ga-level="ok">
+        <span class="meter-label" data-i18n="hud.jams">Jams</span>
+        <span class="meter-val" id="val-jams">0/3</span>
+        <span class="meter-warn-icon" id="warn-jams" data-ga-warning data-icon="danger" aria-label="Warning" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 13.5H1.5Z" fill="#F7B539" stroke="#132234" stroke-width="1.4"/><rect x="7.2" y="5.5" width="1.6" height="4.4" fill="#132234"/><rect x="7.2" y="10.8" width="1.6" height="1.6" fill="#132234"/></svg></span>
+      </div>
+      <div class="meter-pill meter-edits" id="meter-edits" data-ga-meter="editsLeft" data-ga-min="0" data-ga-max="6">
+        <span class="meter-label" data-i18n="hud.edits">Edits</span>
+        <span class="meter-val" id="val-edits">6/6</span>
+      </div>
+    </div>
+    <div class="station-tools">
+      <button class="tool-btn lang-btn" id="lang-toggle" type="button" data-ga-locale-switch="zh-CN">中文</button>
+      <button class="tool-btn" id="mute" type="button" data-ga-audio="mute" aria-pressed="false">
+        <span id="mute-label" data-i18n="action.mute">Muted</span>
+      </button>
+      <button class="tool-btn" id="pause" type="button" data-i18n="action.pause">Pause</button>
+    </div>
+  </header>
+
+  <main id="desk-grid">
+    <section id="booth" class="transfer-booth" aria-label="Transfer Booth">
+      <div class="booth-meta">
+        <span class="shift-clock" id="shift-clock">06:00</span>
+        <span class="bay-badge" id="bay-code">CH 3</span>
+      </div>
+      <div class="cast-row" id="cast-row">
+        <div class="lin-unit" id="lin-unit" data-mood="watch">
+          <img id="cast-lin" class="cast-portrait cast-lin" src="assets/gen/cast-lin.png" alt="Lin" />
+        </div>
+        <div class="commuter-ledge" id="commuter-ledge"></div>
+      </div>
+      <div class="desk-stamp" id="desk-stamp" hidden></div>
+    </section>
+
+    <section id="workbench" class="workbench" aria-label="Magnet Rail Workbench">
+      <div class="rail-zone" id="rail-zone">
+        <div class="rail-channel" id="rail-track" role="group" aria-label="STPMVO Rail"></div>
+      </div>
+
+      <output id="slip" class="preview-slip" data-ga-feedback data-verdict="empty" aria-live="polite"></output>
+
+      <div class="rack-zone" id="rack-zone">
+        <div class="magnet-rack" id="magnet-rack" role="group" aria-label="Porcelain Magnet Rack"></div>
+      </div>
+
+      <div class="controls-zone" id="controls-zone">
+        <button id="btn-undo" class="desk-btn desk-btn-undo" type="button" data-ga-action="undo">
+          <span data-i18n="action.undo">Undo</span>
+          <span class="btn-preview" id="prev-undo" data-ga-preview data-ga-impact="low"></span>
+          <span class="btn-limit" id="lim-undo" data-ga-limit="1/1" hidden>1/1</span>
+        </button>
+        <button id="btn-wait" class="desk-btn desk-btn-wait" type="button" data-ga-action="wait">
+          <span data-i18n="action.wait">Wait</span>
+        </button>
+        <button id="btn-dispatch" class="desk-btn desk-btn-dispatch" type="button" data-ga-action="dispatch">
+          <span data-i18n="action.dispatch">Dispatch</span>
+          <span class="btn-preview" id="prev-dispatch" data-ga-preview data-ga-impact="medium"></span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="life-bubbles" class="life-bubbles"></div>
+</div>
+
+<section id="end" class="ga-panel end-panel" role="dialog" aria-modal="true" data-ga-result hidden>
+  <div class="end-seal" id="end-seal"></div>
+  <h2 id="end-title"></h2>
+  <p id="end-sub"></p>
+  <p id="end-cause" class="end-cause" data-ga-cause="jams" hidden></p>
+  <p id="end-stats" class="end-stats"></p>
+  <section data-ga-history-container hidden></section>
+  <button id="end-reset" class="ga-button" type="button" data-primary data-ga-ui="restart" data-i18n="action.retry">New Shift</button>
+</section>
+
+<section id="ready-modal" class="ga-panel ready-panel" role="dialog" aria-modal="true" data-ga-run-ready>
+  <span class="ready-kicker" data-i18n="subtitle">Dongmen Bridge · Bay 03</span>
+  <h2 data-i18n="title">Magnet Rail Desk</h2>
+  <p data-ga-goal data-i18n="goal.default">Clear 16 before 3 jams</p>
+  <p id="rules"></p>
+  <button type="button" class="ga-button" data-primary data-ga-ui="start" data-i18n="action.start">Start</button>
+</section>
+
+<section id="menu" class="ga-panel pause-panel" role="dialog" aria-modal="true" hidden>
+  <h2 data-i18n="pause.title">Desk Settings</h2>
+  <div class="pause-rows">
+    <label class="pause-toggle">
+      <input type="checkbox" id="toggle-pinyin" checked />
+      <span data-i18n="pause.pinyin">Tone-Marked Pinyin</span>
+    </label>
+    <label class="pause-toggle">
+      <input type="checkbox" id="toggle-sound" />
+      <span data-i18n="pause.sound">Desk Audio</span>
+    </label>
+    <p class="pause-chapters" id="pause-chapters"></p>
+  </div>
+  <div class="pause-actions">
+    <button type="button" class="ga-button" data-primary data-ga-ui="resume" data-i18n="action.resume">Resume</button>
+    <button type="button" class="ga-button" data-ga-ui="reset" data-i18n="action.reset">Restart</button>
+  </div>
+</section>
+
+<script src="ga-kernel.js"></script>
+<script src="env-runtime.js"></script>
+<script src="rules.js"></script>
+<script src="i18n.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

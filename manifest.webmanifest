@@ -1,0 +1,16 @@
+{
+  "name": "Magnet Rail Desk \u2014 Conversational Chinese Grammar",
+  "short_name": "Magnet Rail Desk",
+  "description": "Interactive Mandarin Chinese grammar puzzle covering all 18 Conversational Chinese Grammar chapters on the STPMVO magnetic rail desk.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0A1826",
+  "theme_color": "#0A1826",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}
