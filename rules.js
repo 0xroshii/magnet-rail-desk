@@ -100,7 +100,7 @@
         { id: 'courier-piao', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '一张票', icon: 'ticket', patience: 5, maxPatience: 5, match: ['zhang', 'piao'], chapter: 3, rewardBrass: 1 },
       ],
       nextCast: 'nurse',
-      nextChip: '正在上车',
+      nextChip: '正在打车',
       faults: [
         { seq: ['ge', 'san'], ruleId: 'K2', paramKey: 'strictClassifier', kind: 'wrong-classifier', code: 'ge-san', en: 'Use 把 for 伞, not 个.', zh: '「伞」用「把」，不用「个」。' },
         { seq: ['ge', 'piao'], ruleId: 'K2', paramKey: 'strictClassifier', kind: 'wrong-classifier', code: 'ge-piao', en: 'Use 张 for 票, not 个.', zh: '「票」用「张」，不用「个」。' },
@@ -120,19 +120,19 @@
       ],
       rack: [
         { id: 'zhengzai', hanzi: '正在', pinyin: 'zhèngzài', slot: 'M', fitting: 'ongoing', brass: 0 },
-        { id: 'shangche', hanzi: '上车', pinyin: 'shàngchē', slot: 'V', fitting: 'verb', brass: 0 },
+        { id: 'shangche', hanzi: '打车', pinyin: 'dǎchē', slot: 'V', fitting: 'verb', brass: 0 },
         { id: 'zuoditie', hanzi: '坐地铁', pinyin: 'zuò dìtiě', slot: 'M', fitting: 'chain1', brass: 0 },
         { id: 'qujichang', hanzi: '去机场', pinyin: 'qù jīchǎng', slot: 'V', fitting: 'chain2', brass: 0 },
         { id: 'shi2', hanzi: '是', pinyin: 'shì', slot: 'M', fitting: 'copula', brass: 0 },
       ],
       commuters: [
-        { id: 'nurse-ing', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '正在上车', icon: 'train', patience: 2, maxPatience: 2, match: ['zhengzai', 'shangche'], chapter: 5, rewardBrass: 1 },
+        { id: 'nurse-ing', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '正在打车', icon: 'train', patience: 2, maxPatience: 2, match: ['zhengzai', 'shangche'], chapter: 5, rewardBrass: 1 },
         { id: 'student-chain', cast: 'student', nameEn: 'Student', nameZh: '学生', chip: '坐地铁去机场', icon: 'plane', patience: 3, maxPatience: 3, match: ['zuoditie', 'qujichang'], chapter: 4, rewardBrass: 1 },
       ],
       nextCast: 'courier',
       nextChip: '找到了伞',
       faults: [
-        { seq: ['shi2', 'shangche'], kind: 'shi-adjective', code: 'shi-ing', en: 'Use 正在 before 上车, not 是.', zh: '进行态用「正在」，不用「是」。' },
+        { seq: ['shi2', 'shangche'], kind: 'shi-adjective', code: 'shi-ing', en: 'Use 正在 before 打车, not 是.', zh: '进行态用「正在」，不用「是」。' },
         { seq: ['qujichang', 'zuoditie'], kind: 'order-swap', code: 'chain-rev', en: 'Board metro before airport.', zh: '连动先「坐地铁」再「去机场」。' },
       ],
     },
@@ -160,7 +160,7 @@
         { id: 'student-dir', cast: 'student', nameEn: 'Student', nameZh: '学生', chip: '走上去', icon: 'stairs', patience: 3, maxPatience: 3, match: ['zou', 'shangqu'], chapter: 6, rewardBrass: 1 },
       ],
       nextCast: 'nurse',
-      nextChip: '车来了',
+      nextChip: '公交车来了',
       faults: [
         { seq: ['zhao', 'le_bare'], ruleId: 'K3', paramKey: 'requireResultComp', kind: 'bare-verb-result', code: 'zhao-le', en: 'Add Result 到: 找到了.', zh: '补齐结果补语「到了」。' },
       ],
@@ -178,18 +178,18 @@
         { slot: 'O', role: 'le', labelEn: '了', labelZh: '了锁扣' },
       ],
       rack: [
-        { id: 'chelai', hanzi: '车来', pinyin: 'chē lái', slot: 'V', fitting: 'event', brass: 0 },
+        { id: 'chelai', hanzi: '公交车来', pinyin: 'gōngjiāochē lái', slot: 'V', fitting: 'event', brass: 0 },
         { id: 'le_switch', hanzi: '了', pinyin: 'le', slot: 'O', fitting: 'brass', brass: 1 },
         { id: 'dengle10', hanzi: '等了十分钟', pinyin: 'děng le shí fēnzhōng', slot: 'V', fitting: 'dur', brass: 0 },
         { id: 'zoubu', hanzi: '走不', pinyin: 'zǒu bù', slot: 'V', fitting: 'pot', brass: 0 },
         { id: 'liao', hanzi: '了', pinyin: 'liǎo', slot: 'O', fitting: 'liǎo', brass: 0 },
       ],
       commuters: [
-        { id: 'nurse-status', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '车来了', icon: 'train', patience: 2, maxPatience: 2, match: ['chelai', 'le_switch'], chapter: 7, rewardBrass: 1 },
+        { id: 'nurse-status', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '公交车来了', icon: 'train', patience: 2, maxPatience: 2, match: ['chelai', 'le_switch'], chapter: 7, rewardBrass: 1 },
         { id: 'courier-double', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '等了十分钟了', icon: 'clock', patience: 3, maxPatience: 3, match: ['dengle10', 'le_switch'], altMatch: ['zoubu', 'liao'], chapter: 7, rewardBrass: 1 },
       ],
       nextCast: 'student',
-      nextChip: '慢慢地走',
+      nextChip: '慢慢地开车',
       faults: [
         { seq: ['chelai', 'liao'], kind: 'wrong-le', code: 'wrong-liao', en: 'Use neutral 了 (le), not liǎo.', zh: '状态切换用轻声「了(le)」。' },
       ],
@@ -208,19 +208,19 @@
       ],
       rack: [
         { id: 'manmandi', hanzi: '慢慢地', pinyin: 'mànmàn de', slot: 'M', fitting: 'di', brass: 1 },
-        { id: 'zou_v', hanzi: '走', pinyin: 'zǒu', slot: 'V', fitting: 'verb', brass: 0 },
+        { id: 'zou_v', hanzi: '开车', pinyin: 'kāichē', slot: 'V', fitting: 'verb', brass: 0 },
         { id: 'paode', hanzi: '跑得', pinyin: 'pǎo de', slot: 'M', fitting: 'de-score', brass: 1 },
         { id: 'henkuai', hanzi: '很快', pinyin: 'hěn kuài', slot: 'V', fitting: 'score', brass: 0 },
         { id: 'manmande_bad', hanzi: '慢慢的', pinyin: 'mànmàn de', slot: 'M', fitting: 'bad-de', brass: 0 },
       ],
       commuters: [
-        { id: 'student-di', cast: 'student', nameEn: 'Student', nameZh: '学生', chip: '慢慢地走', icon: 'walk', patience: 2, maxPatience: 2, match: ['manmandi', 'zou_v'], chapter: 9, rewardBrass: 1 },
+        { id: 'student-di', cast: 'student', nameEn: 'Student', nameZh: '学生', chip: '慢慢地开车', icon: 'walk', patience: 2, maxPatience: 2, match: ['manmandi', 'zou_v'], chapter: 9, rewardBrass: 1 },
         { id: 'courier-de', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '跑得很快', icon: 'gauge', patience: 3, maxPatience: 3, match: ['paode', 'henkuai'], chapter: 9, rewardBrass: 1 },
       ],
       nextCast: 'nurse',
       nextChip: '去机场还是火车站',
       faults: [
-        { seq: ['manmande_bad', 'zou_v'], kind: 'wrong-de', code: 'de-before-v', en: 'Use 地 before Verb 走, not 的.', zh: '动词「走」前用「地」，不用「的」。' },
+        { seq: ['manmande_bad', 'zou_v'], kind: 'wrong-de', code: 'de-before-v', en: 'Use 地 before Verb 开车, not 的.', zh: '动词「开车」前用「地」，不用「的」。' },
       ],
     },
     {
@@ -229,7 +229,7 @@
       chapters: [11, 12, 13],
       bayCode: 'CH 11–13',
       railPrefix: [
-        { id: 'p-q', hanzi: '穿蓝衣的乘客', pinyin: 'chuān lán yī de chéngkè', slot: 'S', locked: true },
+        { id: 'p-q', hanzi: '出租车', pinyin: 'chūzūchē', slot: 'S', locked: true },
       ],
       openSlots: [
         { slot: 'M', role: 'bridge', labelEn: 'Pattern', labelZh: '句型/如果' },

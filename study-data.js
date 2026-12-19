@@ -129,10 +129,10 @@
       "pySegs": "zhèng|zài"
     },
     "shangche": {
-      "en": "board",
+      "en": "take a taxi",
       "role": "Verb",
-      "soundTip": "ang = 'ahng'; chē = 'chuh'",
-      "pySegs": "shàng|chē"
+      "soundTip": "dǎ dips low like 'dah'; chē = 'chuh', high and flat",
+      "pySegs": "dǎ|chē"
     },
     "zuoditie": {
       "en": "take metro",
@@ -195,10 +195,10 @@
       "pySegs": "zhàn|tái"
     },
     "chelai": {
-      "en": "train comes",
+      "en": "bus comes",
       "role": "Verb",
-      "soundTip": "lái rises like asking 'lie?'",
-      "pySegs": "chē lái"
+      "soundTip": "gōngjiāochē: three high, flat tones (bus); lái rises like asking 'lie?'",
+      "pySegs": "gōng|jiāo|chē lái"
     },
     "le_switch": {
       "en": "now/already",
@@ -237,10 +237,10 @@
       "pySegs": "màn|màn de"
     },
     "zou_v": {
-      "en": "walk",
+      "en": "drive",
       "role": "Verb",
-      "soundTip": "z = 'dz'; ou = 'oh'",
-      "pySegs": "zǒu"
+      "soundTip": "kāi = 'kye', chē = 'chuh'; both high and flat",
+      "pySegs": "kāi|chē"
     },
     "paode": {
       "en": "runs (so)",
@@ -261,10 +261,10 @@
       "pySegs": "màn|màn de"
     },
     "p-q": {
-      "en": "rider in blue",
+      "en": "the taxi",
       "role": "Subject",
-      "soundTip": "chuān = 'chwan'; lán rises",
-      "pySegs": "chuān lán yī de chéng|kè"
+      "soundTip": "chūzūchē: three high, flat tones, choo-dzoo-chuh",
+      "pySegs": "chū|zū|chē"
     },
     "ruguo_jc": {
       "en": "if to airport",
@@ -383,12 +383,12 @@
       "fullPySegs": "zhè bān chē xiàn|zài zài sān hào tái"
     },
     "nurse-ing": {
-      "chipPinyin": "zhèngzài shàngchē",
-      "chipEn": "boarding right now",
-      "fullEn": "The passengers are boarding.",
-      "fullPinyin": "chéngkè zhèngzài shàngchē",
-      "chipPySegs": "zhèng|zài shàng|chē",
-      "fullPySegs": "chéng|kè zhèng|zài shàng|chē"
+      "chipPinyin": "zhèngzài dǎchē",
+      "chipEn": "getting a taxi right now",
+      "fullEn": "The passengers are getting a taxi.",
+      "fullPinyin": "chéngkè zhèngzài dǎchē",
+      "chipPySegs": "zhèng|zài dǎ|chē",
+      "fullPySegs": "chéng|kè zhèng|zài dǎ|chē"
     },
     "student-chain": {
       "chipPinyin": "zuò dìtiě qù jīchǎng",
@@ -415,12 +415,12 @@
       "fullPySegs": "wǒ|men zǒu shàng|qu"
     },
     "nurse-status": {
-      "chipPinyin": "chē lái le",
-      "chipEn": "the train is here",
-      "fullEn": "At the platform, the train has arrived.",
-      "fullPinyin": "zhàntái chē lái le",
-      "chipPySegs": "chē lái le",
-      "fullPySegs": "zhàn|tái chē lái le"
+      "chipPinyin": "gōngjiāochē lái le",
+      "chipEn": "the bus is here",
+      "fullEn": "At the platform, the bus has arrived.",
+      "fullPinyin": "zhàntái gōngjiāochē lái le",
+      "chipPySegs": "gōng|jiāo|chē lái le",
+      "fullPySegs": "zhàn|tái gōng|jiāo|chē lái le"
     },
     "courier-double": {
       "chipPinyin": "děng le shí fēnzhōng le",
@@ -431,12 +431,12 @@
       "fullPySegs": "zhàn|tái děng le shí fēn|zhōng le"
     },
     "student-di": {
-      "chipPinyin": "mànmàn de zǒu",
-      "chipEn": "walk slowly",
-      "fullEn": "The passenger just walked off slowly.",
-      "fullPinyin": "chéngkè gāng mànmàn de zǒu",
-      "chipPySegs": "màn|màn de zǒu",
-      "fullPySegs": "chéng|kè gāng màn|màn de zǒu"
+      "chipPinyin": "mànmàn de kāichē",
+      "chipEn": "drive slowly",
+      "fullEn": "The passenger just drove off slowly.",
+      "fullPinyin": "chéngkè gāng mànmàn de kāichē",
+      "chipPySegs": "màn|màn de kāi|chē",
+      "fullPySegs": "chéng|kè gāng màn|màn de kāi|chē"
     },
     "courier-de": {
       "chipPinyin": "pǎo de hěn kuài",
@@ -449,18 +449,18 @@
     "courier-air": {
       "chipPinyin": "rúguǒ … jiù",
       "chipEn": "if … then",
-      "fullEn": "If the passenger in blue is going to the airport, it's Platform 3.",
-      "fullPinyin": "chuān lán yī de chéngkè rúguǒ qù jīchǎng jiù zài sān hào tái",
+      "fullEn": "If the taxi is going to the airport, it's Platform 3.",
+      "fullPinyin": "chūzūchē rúguǒ qù jīchǎng jiù zài sān hào tái",
       "chipPySegs": "rú|guǒ … jiù",
-      "fullPySegs": "chuān lán yī de chéng|kè rú|guǒ qù jī|chǎng jiù zài sān hào tái"
+      "fullPySegs": "chū|zū|chē rú|guǒ qù jī|chǎng jiù zài sān hào tái"
     },
     "nurse-q": {
       "chipPinyin": "háishi huǒchēzhàn?",
       "chipEn": "or the train station?",
-      "fullEn": "Is the passenger in blue going to the airport or the train station?",
-      "fullPinyin": "chuān lán yī de chéngkè qù jīchǎng háishi huǒchēzhàn?",
+      "fullEn": "Is the taxi going to the airport or the train station?",
+      "fullPinyin": "chūzūchē qù jīchǎng háishi huǒchēzhàn?",
       "chipPySegs": "hái|shi huǒ|chē|zhàn?",
-      "fullPySegs": "chuān lán yī de chéng|kè qù jī|chǎng hái|shi huǒ|chē|zhàn?"
+      "fullPySegs": "chū|zū|chē qù jī|chǎng hái|shi huǒ|chē|zhàn?"
     },
     "nurse-ba": {
       "chipPinyin": "bǎ mén guānshang la!",
@@ -513,7 +513,7 @@
     "w5-le-latch": {
       "titleEn": "了: Change of State",
       "formulaEn": "[Topic] + [Event] + 了 (new situation)",
-      "methodEn": "了 at the end marks a new situation: 车来了 = 'the train is here now'. Using two 了s means it's still going on.",
+      "methodEn": "了 at the end marks a new situation: 公交车来了 = 'the bus is here now'. Using two 了s means it's still going on.",
       "pinyinFocus": "了 is usually light le with no tone. Only in 走不了 is it liǎo, meaning 'able to'."
     },
     "w6-adverbs-de": {
@@ -555,7 +555,7 @@
       "enStudy": "Time goes before place: 现在 xiànzài (now) + 在三号台 zài sān hào tái (at Platform 3)."
     },
     "shi-ing": {
-      "enStudy": "'Is boarding' doesn't use 是 shì. Use 正在 zhèngzài (in progress) + 上车 shàngchē (board)."
+      "enStudy": "'Is getting a taxi' doesn't use 是 shì. Use 正在 zhèngzài (in progress) + 打车 dǎchē (take a taxi)."
     },
     "chain-rev": {
       "enStudy": "Actions go in order: 坐地铁 zuò dìtiě (take metro), then 去机场 qù jīchǎng (go to airport)."
@@ -567,7 +567,7 @@
       "enStudy": "Change-of-state 了 is light le ('now'). liǎo means 'able to' and fits only 走不了 (can't leave)."
     },
     "de-before-v": {
-      "enStudy": "Before a verb, use 地 de: 慢慢地走 mànmàn de zǒu (walk slowly). 的 de goes before nouns."
+      "enStudy": "Before a verb, use 地 de: 慢慢地开车 mànmàn de kāichē (drive slowly). 的 de goes before nouns."
     },
     "or-question": {
       "enStudy": "Either-or questions use 还是 háishi ('or?'). 或者 huòzhě means 'or' only in statements."
