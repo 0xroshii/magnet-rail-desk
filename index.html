@@ -1,164 +1,185 @@
 <!doctype html>
-<html lang="en" data-ga-turn="round">
+<html lang="en" data-ga-turn="round" data-ga-state="ready">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title data-i18n="title">Magnet Rail Desk</title>
-<meta name="theme-color" content="#0A1826" />
+<meta name="theme-color" content="#123e38" />
 <link rel="icon" type="image/png" href="icon.png" />
 <link rel="apple-touch-icon" href="icon.png" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<div id="world" data-ga-world data-ga-art-stage>
-  <canvas id="stage" aria-hidden="true"></canvas>
+<svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="engine" viewBox="0 0 64 40">
+    <path fill="currentColor" stroke="none" d="M0 10h15v5H5zm6 7h9v4H10zm5 6h4v4zM64 10H49v5h10zm-6 7h-9v4h5zm-5 6h-4v4zM22 31a6 6 0 0 1-5-6V12Q17 3 32 3t15 9v13a6 6 0 0 1-5 6l6 7h-6l-2-3H24l-2 3h-6zm5 0-1 2h12l-1-2zm3-20h-6q-3 0-3 3v5h9zm4 0v8h9v-5q0-3-3-3zm-10 12a2.5 2.5 0 1 0 .01 5 2.5 2.5 0 1 0-.01-5m16 0a2.5 2.5 0 1 0 .01 5 2.5 2.5 0 1 0-.01-5M28 6v2h8V6z" fill-rule="evenodd"/>
+  </symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 1 5 5m0-5-5 5"/></symbol>
+  <symbol id="loud" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q6 7 0 14"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M7 17a5 5 0 0 1 10 0M12 8V2m-3 3 3-3 3 3M4 9l2 2m14-2-2 2M1 14h2m18 0h2"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14a9 9 0 1 1-11-11 9 9 0 0 0 11 11ZM18 2v6m-3-3h6"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="ticket" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9h6v6H9z"/></symbol>
+  <symbol id="warning" viewBox="0 0 24 24"><path d="M10.5 4q1.5-2.5 3 0l8 14q1 2-1.5 2H4q-2.5 0-1.5-2zM12 9v4m0 3v.2"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="wait" viewBox="0 0 24 24"><path d="M5 3h14M5 21h14M6 3q0 7 6 9 6-2 6-9M6 21q0-7 6-9 6 2 6 9"/></symbol>
+  <symbol id="rail" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20M5 4v16m7-16v16m7-16v16"/></symbol>
+  <symbol id="rack" viewBox="0 0 24 24"><rect x="2" y="5" width="8" height="11" rx="2"/><rect x="14" y="5" width="8" height="11" rx="2"/><path d="M2 20h20"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+</svg>
 
-  <header id="hud" class="station-bar" data-ga-hud>
-    <div class="station-brand">
-      <h1 class="station-title" data-ga-copy="title" data-i18n="title">Magnet Rail Desk</h1>
-      <span class="station-sub" data-ga-copy="subtitle" data-i18n="subtitle">Dongmen Bridge · Bay 03</span>
-      <span class="goal-pill" id="goal" data-ga-goal data-i18n="goal.default">Clear 16 before 3 jams</span>
+<header id="hud" data-ga-hud>
+  <div class="brand">
+    <svg class="wing" aria-hidden="true"><use href="#engine"/></svg>
+    <div class="location"><span data-i18n="station">Dongmen Bridge</span><span class="bay" data-i18n="bay">Bay 03</span></div>
+    <h1 data-ga-copy="title" data-i18n="title">Magnet Rail Desk</h1>
+  </div>
+  <div class="meters">
+    <div data-ga-meter="cleared" data-ga-min="0" data-ga-max="16">
+      <svg><use href="#ticket"/></svg><span data-ga-meter-label data-i18n="hud.cleared"></span><b id="val-cleared"></b>
     </div>
-    <div class="station-meters">
-      <div class="meter-pill meter-cleared" id="meter-cleared" data-ga-meter="cleared" data-ga-min="0" data-ga-max="16">
-        <span class="meter-label" data-ga-meter-label data-i18n="hud.cleared">Cleared</span>
-        <span class="meter-val" id="val-cleared">0/16</span>
-      </div>
-      <div class="meter-pill meter-brass" id="meter-brass" data-ga-meter="brass" data-ga-min="0" data-ga-max="6">
-        <span class="meter-label" data-i18n="hud.brass">Brass</span>
-        <span class="meter-val" id="val-brass">5/6</span>
-      </div>
-      <div class="meter-pill meter-jams" id="meter-jams" data-ga-meter="jams" data-ga-min="0" data-ga-max="3" data-ga-threshold="3" data-ga-fail="above" data-ga-level="ok">
-        <span class="meter-label" data-i18n="hud.jams">Jams</span>
-        <span class="meter-val" id="val-jams">0/3</span>
-        <span class="meter-warn-icon" id="warn-jams" data-ga-warning data-icon="danger" aria-label="Warning" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 13.5H1.5Z" fill="#F7B539" stroke="#132234" stroke-width="1.4"/><rect x="7.2" y="5.5" width="1.6" height="4.4" fill="#132234"/><rect x="7.2" y="10.8" width="1.6" height="1.6" fill="#132234"/></svg></span>
-      </div>
-      <div class="meter-pill meter-edits" id="meter-edits" data-ga-meter="editsLeft" data-ga-min="0" data-ga-max="6">
-        <span class="meter-label" data-i18n="hud.edits">Edits</span>
-        <span class="meter-val" id="val-edits">6/6</span>
-      </div>
+    <div data-ga-meter="brass" data-ga-min="0" data-ga-max="6">
+      <svg><use href="#coin"/></svg><span data-i18n="hud.brass"></span><b id="val-brass"></b>
     </div>
-    <div class="station-tools">
-      <button class="tool-btn study-btn" id="study-toggle" type="button" aria-pressed="true" data-i18n="action.study">Study</button>
-      <button class="tool-btn guide-btn" id="open-study-guide" type="button" data-i18n="action.guide">Guide</button>
-      <button class="tool-btn lang-btn" id="lang-toggle" type="button" data-ga-locale-switch="zh-CN">中文</button>
-      <button class="tool-btn" id="mute" type="button" data-ga-audio="mute" aria-pressed="false">
-        <span id="mute-label" data-i18n="action.mute">Muted</span>
-      </button>
-      <button class="tool-btn" id="pause" type="button" data-i18n="action.pause">Pause</button>
+    <div id="meter-jams" data-ga-meter="jams" data-ga-min="0" data-ga-max="3" data-ga-threshold="3" data-ga-fail="above">
+      <svg data-ga-warning><use href="#warning"/></svg><span data-i18n="hud.jams"></span><b id="val-jams"></b>
     </div>
-  </header>
+  </div>
+  <div class="tools">
+    <button id="lang-toggle" data-ga-locale-switch="zh-CN" data-i18n-label="pause.lang"><svg><use href="#globe"/></svg><span>中文</span></button>
+    <button id="mute" data-ga-audio="mute" aria-pressed="false"><svg><use href="#quiet"/></svg><svg><use href="#loud"/></svg></button>
+    <button id="pause" data-i18n="action.pause" hidden>Pause</button>
+  </div>
+</header>
 
-  <main id="desk-grid">
-    <section id="booth" class="transfer-booth" aria-label="Transfer Booth">
-      <div class="booth-meta">
-        <span class="shift-clock" id="shift-clock">06:00</span>
-        <span class="bay-badge" id="bay-code">CH 3</span>
+<section id="ready-modal" data-ga-run-ready>
+  <div class="poster">
+    <div class="intro">
+      <div class="kicker" data-i18n="category">Mandarin Grammar</div>
+      <div class="lockup">
+        <h2 data-i18n="cover.title">Magnet
+Rail Desk</h2>
+        <span class="seal" lang="zh-CN" aria-hidden="true">东门<br>车站</span>
       </div>
-      <div class="cast-row" id="cast-row">
-        <div class="lin-unit" id="lin-unit" data-mood="watch">
-          <img id="cast-lin" class="cast-portrait cast-lin" src="assets/gen/cast-lin.png" alt="Lin" />
+      <p id="goal" data-ga-goal data-i18n="goal.default"></p>
+      <div class="welcome-actions">
+        <button class="primary arrow" data-ga-ui="start" data-i18n="action.start" disabled>Start shift</button>
+        <button id="guide-open" class="secondary" data-guide><svg><use href="#book"/></svg><span data-i18n="play.title">How to play</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="route">
+    <div class="terminal"><svg><use href="#sun"/></svg><span data-i18n="first.train"></span></div>
+    <ol id="timetable"></ol>
+    <div class="terminal"><span data-i18n="last.train"></span><svg><use href="#moon"/></svg></div>
+  </div>
+</section>
+
+<main id="world" data-ga-world data-ga-art-stage>
+  <section id="booth" data-i18n-label="passengers">
+    <div class="booth-inner">
+      <div class="board">
+        <svg><use href="#clock"/></svg><time id="shift-clock"></time>
+        <span id="bay-code"></span><span id="topic"></span>
+      </div>
+      <div id="commuter-ledge"></div>
+    </div>
+  </section>
+  <section id="workbench">
+    <div class="desk">
+      <div class="desk-label">
+        <h2><svg><use href="#rail"/></svg><span data-i18n="hud.rail"></span></h2>
+        <div class="study-tools">
+          <button id="open-study-guide" data-study-guide><svg><use href="#book"/></svg><span data-i18n="action.guide"></span></button>
+          <label class="pinyin-switch"><input type="checkbox" id="toggle-pinyin" checked><span data-i18n="short.pinyin"></span></label>
+          <button id="study-toggle" aria-pressed="true" data-i18n="action.study"></button>
         </div>
-        <div class="commuter-ledge" id="commuter-ledge"></div>
       </div>
-      <div class="desk-stamp" id="desk-stamp" hidden></div>
-    </section>
-
-    <section id="workbench" class="workbench" aria-label="Magnet Rail Workbench">
-      <div class="rail-zone" id="rail-zone">
-        <div class="rail-channel" id="rail-track" role="group" aria-label="STPMVO Rail"></div>
+      <div class="channel">
+        <div id="rail-track" role="group" data-i18n-label="hud.rail"></div>
       </div>
-
-      <div class="feedback-row" id="feedback-row">
-        <output id="slip" class="preview-slip" data-ga-feedback data-verdict="empty" aria-live="polite"></output>
-        <aside id="sentence-blueprint" class="sentence-blueprint" aria-live="polite">
-          <div class="bp-head">
-            <span class="bp-formula" id="bp-formula"></span>
-            <button type="button" id="speak-sentence" class="speak-btn" aria-label="Listen" title="Listen">🔊</button>
-          </div>
-          <div class="bp-english" id="bp-english"></div>
-          <div class="bp-tip" id="bp-tip"></div>
-        </aside>
+      <div class="conductor" id="lin-unit">
+        <span id="cast-lin" class="portrait lin" aria-hidden="true"></span>
+        <div class="explanation">
+          <output id="slip" data-ga-feedback data-ga-life-line aria-live="polite"></output>
+          <aside id="sentence-blueprint" aria-live="polite">
+            <div id="bp-english"></div>
+            <details id="lesson"><summary><span id="bp-formula"></span></summary>
+              <p id="bp-tip"></p>
+            </details>
+          </aside>
+        </div>
+        <button id="speak-sentence" data-i18n-label="action.speak"><svg><use href="#loud"/></svg></button>
       </div>
-
-      <div class="rack-zone" id="rack-zone">
-        <div class="magnet-rack" id="magnet-rack" role="group" aria-label="Porcelain Magnet Rack"></div>
+      <div class="desk-label">
+        <h2><svg><use href="#rack"/></svg><span data-i18n="hud.rack"></span></h2>
+        <div class="edits" data-ga-meter="editsLeft" data-ga-min="0" data-ga-max="6">
+          <span data-i18n="hud.edits"></span><b id="val-edits"></b><span id="edit-bars"></span>
+        </div>
       </div>
-
-      <div class="controls-zone" id="controls-zone">
-        <button id="btn-undo" class="desk-btn desk-btn-undo" type="button" data-ga-action="undo">
-          <span data-i18n="action.undo">Undo</span>
-          <span class="btn-preview" id="prev-undo" data-ga-preview data-ga-impact="low"></span>
-          <span class="btn-limit" id="lim-undo" data-ga-limit="1/1" hidden>1/1</span>
-        </button>
-        <button id="btn-wait" class="desk-btn desk-btn-wait" type="button" data-ga-action="wait">
-          <span data-i18n="action.wait">Wait</span>
-        </button>
-        <button id="btn-dispatch" class="desk-btn desk-btn-dispatch" type="button" data-ga-action="dispatch">
-          <span data-i18n="action.dispatch">Dispatch</span>
-          <span class="btn-preview" id="prev-dispatch" data-ga-preview data-ga-impact="medium"></span>
-        </button>
+      <div id="magnet-rack" role="group" data-i18n-label="hud.rack"></div>
+      <div class="actions">
+        <button id="btn-undo" data-ga-action="undo"><svg><use href="#undo"/></svg><span data-i18n="action.undo"></span></button>
+        <button id="btn-wait" data-ga-action="wait"><svg><use href="#wait"/></svg><span data-i18n="action.wait"></span></button>
+        <button id="btn-lift" class="primary" hidden><span data-i18n="action.liftBoth"></span><small data-i18n="action.liftCost"></small></button>
+        <button id="btn-dispatch" class="primary arrow" data-ga-action="dispatch"><span data-i18n="action.dispatch"></span><span id="prev-dispatch" data-ga-preview></span></button>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
+</main>
 
-  <div id="life-bubbles" class="life-bubbles"></div>
-</div>
-
-<section id="end" class="ga-panel end-panel" role="dialog" aria-modal="true" data-ga-result hidden>
-  <div class="end-seal" id="end-seal"></div>
-  <h2 id="end-title"></h2>
-  <p id="end-sub"></p>
-  <p id="end-cause" class="end-cause" data-ga-cause="jams" hidden></p>
-  <p id="end-stats" class="end-stats"></p>
-  <section data-ga-history-container hidden></section>
-  <button id="end-reset" class="ga-button" type="button" data-primary data-ga-ui="restart" data-i18n="action.retry">New Shift</button>
-</section>
-
-<section id="ready-modal" class="ga-panel ready-panel" role="dialog" aria-modal="true" data-ga-run-ready>
-  <span class="ready-kicker" data-i18n="subtitle">Dongmen Bridge · Bay 03</span>
-  <h2 data-i18n="title">Magnet Rail Desk</h2>
-  <p data-ga-goal data-i18n="goal.default">Clear 16 before 3 jams</p>
-  <p id="rules"></p>
-  <button type="button" class="ga-button" data-primary data-ga-ui="start" data-i18n="action.start">Start</button>
-</section>
-
-<section id="menu" class="ga-panel pause-panel" role="dialog" aria-modal="true" hidden>
-  <h2 data-i18n="pause.title">Desk Settings</h2>
-  <div class="pause-rows">
-    <label class="pause-toggle">
-      <input type="checkbox" id="toggle-study" checked />
-      <span data-i18n="pause.study">Study Mode (English + Grammar)</span>
-    </label>
-    <label class="pause-toggle" id="toggle-pinyin-row">
-      <input type="checkbox" id="toggle-pinyin" checked />
-      <span id="toggle-pinyin-label" data-i18n="pause.pinyin">Tone-Marked Pinyin</span>
-    </label>
-    <label class="pause-toggle">
-      <input type="checkbox" id="toggle-sound" />
-      <span data-i18n="pause.sound">Desk Audio</span>
-    </label>
-    <p class="pause-chapters" id="pause-chapters"></p>
-  </div>
-  <div class="pause-actions">
-    <button type="button" class="ga-button" data-primary data-ga-ui="resume" data-i18n="action.resume">Resume</button>
-    <button type="button" class="ga-button" data-ga-ui="reset" data-i18n="action.reset">Restart</button>
-  </div>
-</section>
-
-<script src="ga-kernel.js"></script>
-<script src="env-runtime.js"></script>
-<dialog id="study-guide" class="study-guide-dialog" aria-labelledby="study-guide-title">
-  <div class="guide-shell">
-    <header class="guide-header">
-      <h2 id="study-guide-title" data-i18n="guide.title">Mandarin Blueprint &amp; Pinyin Guide</h2>
-      <button type="button" id="close-study-guide" class="tool-btn guide-close-btn" data-i18n="action.close">Close</button>
-    </header>
-    <div class="guide-body" id="study-guide-body"></div>
-  </div>
+<dialog id="guide" aria-labelledby="guide-heading">
+  <form method="dialog">
+    <button class="close" data-i18n-label="close"><svg><use href="#x"/></svg></button>
+    <div class="kicker" data-i18n="subtitle"></div>
+    <h2 id="guide-heading" data-i18n="play.title"></h2>
+    <div class="example" lang="zh-CN">我 捡到了 一 <b>把</b> <b>伞</b></div>
+    <ol><li data-i18n="guide.match"></li><li data-i18n="guide.dispatch"></li><li data-i18n="guide.edit"></li><li data-i18n="guide.wait"></li></ol>
+    <p class="shortcuts" data-i18n="guide.keys"></p>
+    <button type="button" data-study-guide class="guide-access"><svg><use href="#book"/></svg><span data-i18n="guide.title"></span></button>
+    <button class="primary" data-i18n="guide.ok"></button>
+  </form>
 </dialog>
 
+<section id="menu" class="overlay" role="dialog" aria-modal="true" hidden>
+  <div class="panel">
+    <div class="kicker" data-i18n="subtitle"></div>
+    <h2 data-i18n="pause.title"></h2>
+    <label><span data-i18n="pause.study"></span><input type="checkbox" id="toggle-study"></label>
+    <label id="toggle-pinyin-row"><span id="toggle-pinyin-label" data-i18n="pause.pinyin"></span><input type="checkbox" id="menu-pinyin" checked></label>
+    <label><span data-i18n="pause.sound"></span><input type="checkbox" id="toggle-sound"></label>
+    <button class="guide-link" data-guide><svg><use href="#book"/></svg><span data-i18n="play.title"></span></button>
+    <p id="pause-chapters"></p>
+    <button class="primary arrow" data-ga-ui="resume" data-i18n="action.resume"></button>
+    <button class="reset" data-ga-ui="reset" data-i18n="action.reset"></button>
+  </div>
+</section>
+
+<section id="end" class="overlay" role="dialog" aria-modal="true" aria-labelledby="end-title" data-ga-result hidden>
+  <div class="panel">
+    <svg class="wing"><use href="#engine"/></svg>
+    <h2 id="end-title"></h2>
+    <p id="end-sub"></p>
+    <p id="end-cause" data-ga-cause="jams" hidden></p>
+    <div id="end-stats"></div>
+    <section data-ga-history-container hidden></section>
+    <button id="end-reset" class="primary" data-primary data-ga-ui="restart" data-i18n="action.retry"></button>
+  </div>
+</section>
+<dialog id="study-guide" aria-labelledby="study-guide-title">
+  <div class="guide-shell">
+    <header><h2 id="study-guide-title" data-i18n="guide.title"></h2>
+      <button type="button" id="close-study-guide" class="close" data-i18n-label="action.close"><svg><use href="#x"/></svg></button>
+    </header>
+    <div id="study-guide-body"></div>
+  </div>
+</dialog>
+<script src="ga-kernel.js"></script>
+<script src="env-runtime.js"></script>
 <script src="rules.js"></script>
 <script src="study-data.js"></script>
 <script src="i18n.js"></script>

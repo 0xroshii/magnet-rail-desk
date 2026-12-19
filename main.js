@@ -1,7 +1,7 @@
-// Magnet Rail Desk (磁铁换乘台) — Full-bleed enamel canvas desk, live ensemble cast, silent-first foley & shared env runtime.
+// Magnet Rail Desk (磁铁换乘台) — Illustrated station, porcelain tiles, silent-first foley & shared env runtime.
 (async function () {
   const rules = window.GAME_RULES;
-  const STUDY = window.STUDY_DATA || { tiles: {}, commuters: {}, waves: {}, faults: {}, pinyinGuide: {} };
+  const STUDY = window.STUDY_DATA;
   const ENV_MANIFEST = {
     id: 'mandarin-blueprint',
     version: '0.1.0',
@@ -71,35 +71,26 @@
   const $ = (id) => document.getElementById(id);
   const el = {
     world: $('world'),
-    stage: $('stage'),
-    goal: $('goal'),
     valCleared: $('val-cleared'),
     valBrass: $('val-brass'),
     valJams: $('val-jams'),
     valEdits: $('val-edits'),
     meterJams: $('meter-jams'),
-    warnJams: $('warn-jams'),
     shiftClock: $('shift-clock'),
     bayCode: $('bay-code'),
     linUnit: $('lin-unit'),
     castLin: $('cast-lin'),
     commuterLedge: $('commuter-ledge'),
-    deskStamp: $('desk-stamp'),
     railTrack: $('rail-track'),
     slip: $('slip'),
     magnetRack: $('magnet-rack'),
     btnUndo: $('btn-undo'),
     btnWait: $('btn-wait'),
     btnDispatch: $('btn-dispatch'),
-    prevUndo: $('prev-undo'),
-    limUndo: $('lim-undo'),
     prevDispatch: $('prev-dispatch'),
-    lifeBubbles: $('life-bubbles'),
     mute: $('mute'),
-    muteLabel: $('mute-label'),
     langToggle: $('lang-toggle'),
     endPanel: $('end'),
-    endSeal: $('end-seal'),
     endTitle: $('end-title'),
     endSub: $('end-sub'),
     endCause: $('end-cause'),
@@ -114,17 +105,17 @@
     togglePinyin: $('toggle-pinyin'),
     togglePinyinRow: $('toggle-pinyin-row'),
     togglePinyinLabel: $('toggle-pinyin-label'),
+
     toggleSound: $('toggle-sound'),
     pauseChapters: $('pause-chapters'),
-    feedbackRow: $('feedback-row'),
     sentenceBlueprint: $('sentence-blueprint'),
     bpFormula: $('bp-formula'),
     bpEnglish: $('bp-english'),
     bpTip: $('bp-tip'),
     speakSentence: $('speak-sentence'),
+
   };
 
-  // Locale & Study Mode support
   const STUDY_STORAGE_KEY = 'mandarin-blueprint.study';
   let userToggledPinyin = false;
   let T = (k) => k;
@@ -134,7 +125,6 @@
     lang = T.lang || lang;
   }
   const isZh = () => /^zh/i.test(lang);
-
   let studyExplicit = false;
   let studyEnabled = !isZh();
   let savedPinyinPref = !isZh();
@@ -161,6 +151,8 @@
     document.body.dataset.study = studyEnabled ? '1' : '0';
     if (el.studyToggle) el.studyToggle.setAttribute('aria-pressed', String(studyEnabled));
     if (el.toggleStudy) el.toggleStudy.checked = studyEnabled;
+    $('menu-pinyin').checked = studyEnabled || savedPinyinPref;
+    $('menu-pinyin').disabled = studyEnabled;
     if (studyEnabled) {
       document.body.classList.remove('hide-pinyin');
       if (el.togglePinyin) {
@@ -257,7 +249,12 @@
     try { window.speechSynthesis.addEventListener('voiceschanged', pickLocalZhVoice); } catch {}
   }
   function speakHanzi(text) {
-    if (!audioEnabled) return;
+    if (!audioEnabled || !pickLocalZhVoice()) {
+      const msg = T(!audioEnabled ? 'voice.mute' : 'voice.none');
+      const note = document.querySelector('#study-guide[open] .guide-note') || el.slip;
+      note.textContent = msg;
+      return;
+    }
     const clean = String(text || '').trim();
     if (!clean || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') return;
     try {
@@ -368,8 +365,10 @@
 
   function setAudioEnabled(next, fromUser = false) {
     audioEnabled = Boolean(next);
+    if (!audioEnabled) window.speechSynthesis?.cancel();
+    el.speakSentence.title = T(audioEnabled ? 'action.speak' : 'voice.mute');
     el.mute.setAttribute('aria-pressed', String(audioEnabled));
-    el.muteLabel.textContent = T(audioEnabled ? 'action.soundOn' : 'action.mute');
+    el.mute.setAttribute('aria-label', T(audioEnabled ? 'action.soundOn' : 'action.mute'));
     if (el.toggleSound) el.toggleSound.checked = audioEnabled;
     if (audioEnabled) {
       ensureAudio();
@@ -382,33 +381,12 @@
     } else if (masterGain && audioCtx) {
       masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
     }
-    if (el.speakSentence) {
-      const lbl = audioEnabled ? T('action.speak') : `${T('action.speak')} (${T('action.mute')})`;
-      el.speakSentence.setAttribute('aria-label', lbl);
-      el.speakSentence.title = lbl;
-    }
   }
 
-  // Onboarding state (first action tile-0 -> confirmed -> next prompt tile-1)
-  let firstConfirmed = false;
-
-  // Live Cast & Animation state
-  const CAST_SRC = {
-    lin: 'assets/gen/cast-lin.png',
-    nurse: 'assets/gen/cast-nurse.png',
-    courier: 'assets/gen/cast-courier.png',
-    student: 'assets/gen/cast-student.png',
-  };
   let castRevision = { lin: 1 };
   let castPose = { lin: 'idle' };
   let castAction = { lin: '' };
   let poseResetAt = 0;
-  let bubbleSeq = 0;
-  let activeBubbles = [];
-  let openingExchangeStage = 0;
-  let openingStartTime = performance.now();
-  let lastActionAnim = { at: -9999, kind: 'idle', color: '#F7B539', slotIdx: 0 };
-
   function getNow() {
     return window.GAPlayTime ? window.GAPlayTime() : performance.now();
   }
@@ -434,59 +412,6 @@
     poseResetAt = now + 220;
   }
 
-  function setBubblesForState(S, evKind) {
-    const list = [];
-    const commuters = S.commuters || [];
-    bubbleSeq += 1;
-    list.push({
-      id: `lin-${bubbleSeq}`,
-      speaker: 'lin',
-      recipient: commuters[0] ? commuters[0].id : '',
-      kind: 'bark',
-      exchange: '',
-      portrait: CAST_SRC.lin,
-      text: T(S.linLineKey || 'lin.start'),
-    });
-    if (commuters.length >= 2 && evKind === 'open') {
-      bubbleSeq += 1;
-      list.push({
-        id: `ex1-${bubbleSeq}`,
-        speaker: commuters[0].id,
-        recipient: commuters[1].id,
-        kind: 'exchange',
-        exchange: 'ex-open',
-        portrait: CAST_SRC[commuters[0].cast] || CAST_SRC.nurse,
-        text: T('npc.ex1'),
-      });
-    } else if (commuters.length >= 2 && evKind === 'open-reply') {
-      bubbleSeq += 1;
-      list.push({
-        id: `ex2-${bubbleSeq}`,
-        speaker: commuters[1].id,
-        recipient: commuters[0].id,
-        kind: 'exchange',
-        exchange: 'ex-open',
-        portrait: CAST_SRC[commuters[1].cast] || CAST_SRC.courier,
-        text: T('npc.ex2'),
-      });
-    } else if (commuters.length >= 1) {
-      bubbleSeq += 1;
-      const c0 = commuters[0];
-      const txt = evKind === 'clear' ? T('npc.thanks') : T('npc.react');
-      list.push({
-        id: `npc-${bubbleSeq}`,
-        speaker: c0.id,
-        recipient: commuters[1] ? commuters[1].id : 'lin',
-        kind: 'bark',
-        exchange: '',
-        portrait: CAST_SRC[c0.cast] || CAST_SRC.nurse,
-        text: txt,
-      });
-    }
-    activeBubbles = list;
-    renderLifeBubbles();
-  }
-
   function actorBox(id) {
     const worldRect = el.world.getBoundingClientRect();
     let node = null;
@@ -502,727 +427,302 @@
     };
   }
 
-  function renderLifeBubbles() {
-    el.lifeBubbles.replaceChildren();
-    const worldW = el.world.clientWidth || window.innerWidth || 1280;
-    for (const b of activeBubbles) {
-      const box = actorBox(b.speaker);
-      if (!box) continue;
-      const div = document.createElement('div');
-      div.className = 'life-bubble';
-      div.dataset.gaLifeSpeech = b.id;
-      div.dataset.speaker = b.speaker;
-      if (b.recipient) div.dataset.recipient = b.recipient;
-      div.dataset.kind = b.kind;
-      if (b.exchange) div.dataset.exchange = b.exchange;
-      const img = document.createElement('img');
-      img.src = b.portrait;
-      img.alt = '';
-      const span = document.createElement('span');
-      span.dataset.gaLifeLine = '';
-      span.textContent = b.text;
-      div.append(img, span);
-      // Keep bubbles clear of screen edges and neighbor names while preserving exact --tail anchor
-      const margin = 64;
-      let bx = Math.round(box.x);
-      if (b.speaker === 'lin') bx = Math.max(bx, margin);
-      else bx = Math.min(worldW - margin, Math.max(bx, worldW * 0.48));
-      const tailPx = Math.round(box.x - bx);
-      div.style.left = `${bx}px`;
-      div.style.top = `${Math.round(box.y - 10)}px`;
-      div.style.setProperty('--tail', `${tailPx}px`);
-      el.lifeBubbles.append(div);
-    }
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  for (const {time} of rules.SHIFTS) {
+    $('timetable').append(make('li', 'stop', time));
   }
 
-  function formatDeltaPreview(container, pred) {
-    container.replaceChildren();
-    container.dataset.gaImpact = pred.impact || 'low';
-    const parts = [];
-    if (pred.cleared) parts.push(['cleared', pred.cleared, `${pred.cleared > 0 ? '+' : ''}${pred.cleared}`]);
-    if (pred.jams) parts.push(['jams', pred.jams, `+${pred.jams}`]);
-    if (pred.brass) parts.push(['brass', pred.brass, `${pred.brass > 0 ? '+' : ''}${pred.brass}`]);
-    if (pred.editsLeft) parts.push(['editsLeft', pred.editsLeft, `${pred.editsLeft > 0 ? '+' : ''}${pred.editsLeft}`]);
-    if (!parts.length) {
-      const s = document.createElement('span');
-      s.dataset.gaDelta = 'editsLeft';
-      s.dataset.gaValue = '0';
-      s.textContent = '0';
-      container.append(s);
-      return;
-    }
-    for (const [key, val, txt] of parts) {
-      const s = document.createElement('span');
-      s.dataset.gaDelta = key;
-      s.dataset.gaValue = String(val);
-      s.textContent = txt;
-      container.append(s);
-    }
+  function passenger(c, S) {
+    const card = make('article', 'pass');
+    card.classList.toggle('urgent', c.patience <= 1);
+    card.classList.toggle('matched', S.preview.matchedIds.includes(c.id));
+    const face = make('span', 'portrait ' + c.cast);
+    face.dataset.actorId = c.id;
+    const details = make('div', 'pass-info');
+    const name = make('span', 'name', isZh() ? c.nameZh : c.nameEn);
+    const phrase = make('strong', 'phrase', c.chip);
+    phrase.lang = 'zh-CN';
+    const patience = make('span', 'patience');
+    patience.role = 'img';
+    patience.title = T('patience') + ' ' + c.patience + '/' + c.maxPatience;
+    patience.setAttribute('aria-label', patience.title);
+    for (let i = 0; i < c.maxPatience; i++) patience.append(make('i', i < c.patience ? 'on' : ''));
+    details.append(name, phrase);
+    const data = STUDY.commuters[c.id];
+    const reading = make('span', 'commuter-pinyin');
+    renderTonePinyin(reading, data.chipPySegs);
+    details.append(reading, make('span', 'commuter-gloss gloss', data.chipEn));
+    details.append(patience);
+    card.append(face, details);
+    return card;
   }
 
-  // Canvas full-bleed world renderer (pre-rendered static enamel desk + lightweight 60fps dynamic layer)
-  const backdropImg = new Image();
-  let backdropReady = false;
-  backdropImg.onload = () => { backdropReady = true; rebuildOffscreen(); };
-  backdropImg.src = 'assets/gen/backdrop.png';
-
-  const ctx = el.stage.getContext('2d', { alpha: false });
-  const offscreen = document.createElement('canvas');
-  const offCtx = offscreen.getContext('2d', { alpha: false });
-  let cw = 1280, ch = 720, dpr = 1;
-  const drops = Array.from({ length: 28 }, (_, i) => ({
-    x: (i * 0.037 + 0.02) % 1,
-    y: (i * 0.19) % 1,
-    len: 14 + (i % 4) * 7,
-    spd: 0.22 + (i % 5) * 0.05,
-  }));
-
-  function rebuildOffscreen() {
-    offscreen.width = cw * dpr;
-    offscreen.height = ch * dpr;
-    offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const boothH = Math.round(ch * 0.44);
-    // Sky & upper transfer booth backdrop
-    const sky = offCtx.createLinearGradient(0, 0, 0, boothH);
-    sky.addColorStop(0, '#091522');
-    sky.addColorStop(1, '#163149');
-    offCtx.fillStyle = sky;
-    offCtx.fillRect(0, 0, cw, boothH);
-
-    if (backdropReady) {
-      offCtx.save();
-      offCtx.globalAlpha = 0.62;
-      const scale = Math.max(cw / backdropImg.width, boothH / backdropImg.height);
-      const dw = backdropImg.width * scale;
-      const dh = backdropImg.height * scale;
-      offCtx.drawImage(backdropImg, (cw - dw) / 2, (boothH - dh) / 2, dw, dh);
-      offCtx.restore();
-    }
-
-    // Booth window mullions
-    offCtx.strokeStyle = 'rgba(215, 170, 95, 0.32)';
-    offCtx.lineWidth = 2;
-    for (let i = 1; i < 4; i++) {
-      const x = Math.round((cw / 4) * i);
-      offCtx.beginPath();
-      offCtx.moveTo(x, 48);
-      offCtx.lineTo(x, boothH);
-      offCtx.stroke();
-    }
-
-    // Brushed Brass Sill dividing booth and desk
-    const sill = offCtx.createLinearGradient(0, boothH - 6, 0, boothH + 8);
-    sill.addColorStop(0, '#8A6326');
-    sill.addColorStop(0.5, '#E4BC75');
-    sill.addColorStop(1, '#5D4015');
-    offCtx.fillStyle = sill;
-    offCtx.fillRect(0, boothH - 6, cw, 12);
-
-    // Lower Vitreous-Enamel Transfer Desk Plate
-    const desk = offCtx.createLinearGradient(0, boothH + 6, 0, ch);
-    desk.addColorStop(0, '#10253A');
-    desk.addColorStop(0.55, '#17324B');
-    desk.addColorStop(1, '#0C1D2E');
-    offCtx.fillStyle = desk;
-    offCtx.fillRect(0, boothH + 6, cw, ch - boothH - 6);
-
-    // Subtle enamel grid & recessed rail groove
-    const railY = Math.round(boothH + (ch - boothH) * 0.14);
-    offCtx.fillStyle = '#091522';
-    offCtx.fillRect(24, railY - 4, cw - 48, 76);
-    offCtx.strokeStyle = '#D7AA5F';
-    offCtx.lineWidth = 2;
-    offCtx.strokeRect(24, railY - 4, cw - 48, 76);
-
-    // Brass corner rivets
-    const rivets = [[16, boothH + 18], [cw - 16, boothH + 18], [16, ch - 16], [cw - 16, ch - 16]];
-    offCtx.fillStyle = '#D7AA5F';
-    for (const [rx, ry] of rivets) {
-      offCtx.beginPath();
-      offCtx.arc(rx, ry, 5, 0, Math.PI * 2);
-      offCtx.fill();
-    }
+  function tileFace(node, tile) {
+    const hanzi = make('span', 'tile-hanzi', tile.hanzi);
+    hanzi.lang = 'zh-CN';
+    node.dataset.length = tile.hanzi.length;
+    const info = STUDY.tiles[tile.id];
+    const py = make('span', 'tile-pinyin');
+    renderTonePinyin(py, info?.pySegs || tile.pinyin);
+    node.append(hanzi, py);
+    if (info?.en) node.append(make('span', 'tile-gloss', info.en));
+    if (studyEnabled && info?.soundTip) node.title = info.soundTip;
   }
 
-  let stageFullDrawn = false;
-  let actionBandDirty = false;
-  let reducedDirty = true;
-
-  function resizeCanvas() {
-    cw = Math.max(320, el.world.clientWidth || window.innerWidth);
-    ch = Math.max(320, el.world.clientHeight || window.innerHeight);
-    dpr = Math.min(window.devicePixelRatio || 1, 3);
-    el.stage.width = Math.round(cw * dpr);
-    el.stage.height = Math.round(ch * dpr);
-    rebuildOffscreen();
-    stageFullDrawn = false;
-    reducedDirty = true;
-    renderLifeBubbles();
+  function editCost(node, S, act) {
+    if (!act) return;
+    const preview = make('span', 'sr-only', T('edit.cost'));
+    preview.dataset.gaPreview = '';
+    preview.dataset.gaDelta = 'editsLeft';
+    preview.dataset.gaValue = rules.predictDeltas(S, act).editsLeft;
+    node.title = [node.title, preview.textContent].filter(Boolean).join(' · ');
+    node.append(preview);
   }
 
-  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-  function blitStrip(y0, h0) {
-    const y = Math.max(0, Math.floor(y0));
-    const h = Math.min(ch - y, Math.ceil(h0));
-    if (h <= 0) return;
-    const sy = Math.round(y * dpr);
-    const sh = Math.min(offscreen.height - sy, Math.round(h * dpr));
-    if (sh <= 0) return;
-    ctx.drawImage(offscreen, 0, sy, offscreen.width, sh, 0, y, cw, sh / dpr);
-  }
-
-  function drawDynamic(now) {
-    const reduced = motionQuery.matches;
-    if (reduced && stageFullDrawn && !reducedDirty) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const boothH = Math.round(ch * 0.44);
-    const dt = now - lastActionAnim.at;
-    const railY = Math.round(boothH + (ch - boothH) * 0.14) + 34;
-    if (!stageFullDrawn || reduced) {
-      ctx.drawImage(offscreen, 0, 0, cw, ch);
-      stageFullDrawn = true;
-      reducedDirty = false;
-    } else {
-      blitStrip(40, boothH - 40);
-      if ((dt >= 0 && dt <= 520) || actionBandDirty) {
-        blitStrip(railY - 175, 350);
-        actionBandDirty = (dt >= 0 && dt <= 520);
+  function paintRail(S, byId) {
+    const pieces = S.railPrefix.map(tile => {
+      const node = make('div', 'rail-prefix-tile');
+      tileFace(node, tile);
+      return node;
+    });
+    S.openSlots.forEach((slot, i) => {
+      const tile = S.rack.find(t => t.id === S.staged[i]);
+      const action = byId.get('lift-' + i);
+      if (tile) {
+        const btn = make('button', 'rail-slot filled');
+        btn.dataset.gaAction = 'lift-' + i;
+        btn.disabled = !action;
+        btn.setAttribute('aria-label', T('lift') + ' ' + tile.hanzi);
+        tileFace(btn, tile);
+        editCost(btn, S, action);
+        if (S.events[0]?.slotIndex === i && S.events[0].kind === 'stage') btn.classList.add('seated');
+        pieces.push(btn);
+      } else {
+        const slotName = isZh() ? slot.labelZh : slot.labelEn === 'MW' ? 'Measure' : slot.labelEn;
+        const socket = make('div', 'rail-slot empty', slotName);
+        socket.classList.toggle('next', i === S.staged.indexOf(null));
+        pieces.push(socket);
       }
-    }
-
-    if (!reduced) {
-      const elapsed = Math.max(0, now - openingStartTime);
-      // 1. Passing illuminated metro train behind rain glass (glides in smoothly from left)
-      const trainW = Math.round(cw * 0.28);
-      const trainElapsed = Math.max(0, elapsed - 950);
-      const cycle = ((trainElapsed * 0.18) % (cw + trainW)) - trainW;
-      const ty = Math.round(boothH * 0.48);
-      if (trainElapsed > 0) {
-        ctx.fillStyle = 'rgba(247, 181, 57, 0.22)';
-        ctx.fillRect(cycle, ty, trainW, 18);
-        ctx.fillStyle = 'rgba(255, 244, 217, 0.48)';
-        for (let w = 14; w < trainW - 18; w += 38) {
-          ctx.fillRect(cycle + w, ty + 3, 20, 10);
-        }
-      }
-
-      // 2. Sweeping brass analog station clock in booth top-left
-      const cx = Math.min(cw - 44, 44);
-      const cy = 84;
-      ctx.strokeStyle = '#D7AA5F';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-      ctx.stroke();
-      const ang = (elapsed * 0.004) % (Math.PI * 2);
-      ctx.strokeStyle = '#F7B539';
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(ang) * 14, cy + Math.sin(ang) * 14);
-      ctx.stroke();
-
-      // 3. Animated rain streaks across booth glass
-      ctx.strokeStyle = 'rgba(255, 244, 217, 0.24)';
-      ctx.lineWidth = 1.5;
-      for (const d of drops) {
-        const y = ((d.y + elapsed * 0.00045 * d.spd) % 1) * (boothH - 52) + 48;
-        const x = d.x * cw;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - 4, y + d.len);
-        ctx.stroke();
-      }
-    }
-
-    // 4. Action-driven magnetic snap & rail pulse (evolves 0..450ms normally, static persistent cue in reduced-motion)
-    const targetX = Math.round(cw * (0.44 + lastActionAnim.slotIdx * 0.14));
-    if (reduced) {
-      if (lastActionAnim.at > 0) {
-        ctx.strokeStyle = lastActionAnim.color;
-        ctx.lineWidth = 4;
-        ctx.strokeRect(28, railY - 34, cw - 56, 68);
-      }
-    } else if (dt >= 0 && dt <= 480) {
-      const p = dt / 480;
-      const rad = 18 + p * 74;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0.12, 1 - p);
-      ctx.strokeStyle = lastActionAnim.color;
-      ctx.lineWidth = 3 * (1 - p * 0.4);
-      ctx.beginPath();
-      ctx.arc(targetX, railY, rad, 0, Math.PI * 2);
-      ctx.stroke();
-      // Travelling magnetic rail bar sweep
-      const sweepX = 28 + p * (cw - 120);
-      ctx.fillStyle = lastActionAnim.color;
-      ctx.fillRect(sweepX, railY - 34, 52, 5);
-      ctx.fillRect(sweepX, railY + 26, 84, 8);
-      ctx.restore();
-    }
+    });
+    const stamped = S.events[0]?.kind === 'clear' && S.staged.every(Boolean);
+    el.railTrack.dataset.verdict = stamped ? 'stamped' : S.preview.verdict;
+    el.railTrack.dataset.size = pieces.length;
+    el.railTrack.replaceChildren(...pieces);
   }
 
-  function triggerActionAnim(kind, slotIdx = 0) {
-    const color = kind === 'clear' || kind === 'peak' ? '#00C896'
-      : kind === 'fault' || kind === 'jam' ? '#E04B35'
-      : '#F7B539';
-    lastActionAnim = { at: getNow(), kind, color, slotIdx };
-    actionBandDirty = true;
-    reducedDirty = true;
+  function paintRack(S, byId, prompt) {
+    el.magnetRack.classList.toggle('long', S.rack.some(tile => tile.hanzi.length >= 4));
+    el.magnetRack.replaceChildren(...S.rack.map((tile, i) => {
+      const id = 'tile-' + i;
+      const action = byId.get(id);
+      const btn = make('button', 'magnet-tile');
+      btn.dataset.gaAction = id;
+      btn.disabled = !action;
+      if (tile.id === prompt && action) btn.dataset.gaPrompt = id;
+      btn.classList.toggle('placed', S.staged.includes(tile.id));
+      btn.classList.toggle('brass', !!tile.brass);
+      const key = make('kbd', '', i + 1);
+      key.setAttribute('aria-hidden', 'true');
+      btn.append(key);
+      if (tile.brass) {
+        const cost = make('span', 'price', tile.brass);
+        cost.setAttribute('aria-label', T('hud.brass') + ' ' + tile.brass);
+        btn.append(cost);
+      }
+      tileFace(btn, tile);
+      editCost(btn, S, action);
+      return btn;
+    }));
+  }
+
+  function guidance(S, prompt) {
+    const event = S.events[0]?.kind;
+    if (S.events.some(e => e.kind === 'expire')) return T('hint.expire');
+    if (S.preview.verdict === 'clear') return isZh() ? S.preview.zh : S.preview.en;
+    if (!S.editsLeft) return T('hint.refill');
+    if (event === 'clear') return T(S.staged.some(Boolean) ? 'hint.lift' : 'hint.clear');
+    if (event === 'wait') return T('hint.wait');
+    if (S.preview.verdict === 'misread') return T('hint.misread');
+    if (prompt === 'ba') return T('first.prompt');
+    if (prompt === 'san') return T('first.confirmed');
+    if (S.preview.verdict === 'empty') return T('hint.empty');
+    return isZh() ? S.preview.zh : S.preview.en;
+  }
+
+  function renderLesson(S) {
+    const wave = STUDY.waves[S.waveId];
+    const parts = [...S.railPrefix, ...S.staged.map(id => S.rack.find(t => t.id === id))];
+    const translation = STUDY.commuters[S.preview.matchedIds[0]]?.fullEn;
+    const fault = STUDY.faults[S.preview.faultCode]?.enStudy;
+    const words = parts.map((t, i) => t ? STUDY.tiles[t.id]?.en || t.hanzi :
+      '[' + S.openSlots[i - S.railPrefix.length].labelEn + ']');
+    el.bpEnglish.textContent = translation || words.join(' · ').replace('[MW]', '[Measure]');
+    el.bpEnglish.dataset.matched = translation ? '1' : '0';
+    el.bpFormula.textContent = wave.formulaEn;
+    el.bpTip.textContent = fault || wave.methodEn;
+    el.bpTip.dataset.kind = fault ? 'fault' : 'method';
+    const lesson = $('lesson');
+    if (fault || lesson.dataset.wave !== S.waveId || lesson.dataset.fault || !studyEnabled) lesson.open = !!fault && studyEnabled;
+    lesson.dataset.wave = S.waveId;
+    lesson.dataset.fault = fault || '';
+    el.speakSentence.dataset.hanzi = parts.map(t => t?.hanzi || '').join('');
+    el.speakSentence.title = T(audioEnabled ? 'action.speak' : 'voice.mute');
   }
 
   function render() {
     const S = K.api.state();
-    const st = K.api.status();
-    const legal = K.api.legalActions();
-    const byId = new Map(legal.map((a) => [a.id, a]));
-    const activeEl = document.activeElement;
-    const restoreActionFocus = activeEl && el.world.contains(activeEl) && activeEl.dataset?.gaAction ? activeEl.dataset.gaAction : null;
+    const status = K.api.status();
+    const byId = new Map(K.api.legalActions().map(a => [a.id, a]));
+    const focus = document.activeElement?.dataset.gaAction;
+    el.langToggle.dataset.gaLocaleSwitch = isZh() ? 'en' : 'zh-CN';
+    el.langToggle.querySelector('span').textContent = isZh() ? 'EN' : '中文';
+    el.mute.setAttribute('aria-label', T(audioEnabled ? 'action.soundOn' : 'action.mute'));
+    el.valCleared.textContent = S.cleared + '/' + S.quota;
+    el.valBrass.textContent = S.brass + '/' + S.maxBrass;
+    el.valJams.textContent = S.jams + '/' + S.maxJams;
+    el.valEdits.textContent = S.editsLeft + '/6';
+    $('edit-bars').replaceChildren(...Array.from({length: 6}, (_, i) => make('i', i < S.editsLeft ? 'on' : '')));
+    el.meterJams.dataset.gaMax = el.meterJams.dataset.gaThreshold = S.maxJams;
+    el.meterJams.dataset.gaLevel = S.jams >= S.maxJams - 1 ? 'danger' : S.jams ? 'caution' : 'ok';
+    $('booth').dataset.shift = S.shiftIndex;
+    el.shiftClock.textContent = S.shiftTime;
+    el.bayCode.textContent = isZh() ? '第' + S.bayCode.slice(3) + '课' : S.bayCode;
+    $('topic').textContent = T('topic.' + S.waveIndex % rules.WAVES.length);
+    el.linUnit.dataset.mood = S.linMood;
+    el.commuterLedge.replaceChildren(...S.commuters.map(c => passenger(c, S)));
 
-    // Single locale toggle button targets the other declared locale
-    if (el.langToggle) {
-      el.langToggle.dataset.gaLocaleSwitch = isZh() ? 'en' : 'zh-CN';
-      el.langToggle.textContent = isZh() ? 'EN' : '中文';
-    }
+    const opening = S.waveIndex === 0 && S.commuters.some(c => c.id === 'nurse-san');
+    const prompt = !opening || S.staged[1] ? null : S.staged[0] === 'ba' ? 'san' : !S.staged[0] ? 'ba' : null;
+    paintRail(S, byId);
+    renderLesson(S);
+    paintRack(S, byId, prompt);
+    el.slip.textContent = guidance(S, prompt);
+    el.slip.dataset.verdict = S.events[0]?.kind === 'clear' ? 'clear' : S.preview.verdict;
+    el.slip.dataset.gaLifeSpeech = S.linLineKey;
+    el.slip.dataset.speaker = 'lin';
+    if (prompt === 'san') el.slip.dataset.gaConfirmed = 'tile-0';
+    else delete el.slip.dataset.gaConfirmed;
 
-    // Meters & HUD
-    el.valCleared.textContent = `${S.cleared}/${S.quota}`;
-    el.valBrass.textContent = `${S.brass}/${S.maxBrass}`;
-    const jamLevel = S.jams >= S.maxJams - 1 ? 'danger' : (S.jams >= 1 ? 'caution' : 'ok');
-    el.valJams.textContent = `${S.jams}/${S.maxJams}`;
-    el.valEdits.textContent = `${S.editsLeft}/6`;
-    el.meterJams.dataset.gaLevel = jamLevel;
-    el.meterJams.dataset.danger = String(jamLevel === 'danger');
-    el.meterJams.classList.toggle('danger', jamLevel === 'danger');
-    el.meterJams.classList.toggle('caution', jamLevel === 'caution');
-    if (el.warnJams) el.warnJams.hidden = (jamLevel === 'ok');
-    el.meterJams.dataset.gaMax = String(S.maxJams);
-    el.meterJams.dataset.gaThreshold = String(S.maxJams);
-    el.meterJams.dataset.gaFail = 'above';
-    el.shiftClock.textContent = S.shiftTime || '06:00';
-    el.bayCode.textContent = S.bayCode || 'CH 3';
-
-    // Goal cue updates after first action is confirmed
-    el.goal.textContent = firstConfirmed ? T('goal.next') : T('goal.default');
-
-    // Lin mood
-    el.linUnit.dataset.mood = S.linMood || 'watch';
-
-    // Commuters on ledge
-    el.commuterLedge.replaceChildren();
-    for (const c of S.commuters || []) {
-      const card = document.createElement('div');
-      card.className = 'commuter-card' + (c.patience <= 1 ? ' urgent' : '');
-      const img = document.createElement('img');
-      img.className = 'cast-portrait';
-      img.src = CAST_SRC[c.cast] || CAST_SRC.nurse;
-      img.alt = isZh() ? c.nameZh : c.nameEn;
-      img.dataset.actorId = c.id;
-      const info = document.createElement('div');
-      info.className = 'commuter-info';
-      const name = document.createElement('span');
-      name.className = 'commuter-name';
-      name.textContent = isZh() ? c.nameZh : c.nameEn;
-      const chip = document.createElement('span');
-      chip.className = 'commuter-chip';
-      chip.textContent = c.chip;
-      const cStudy = STUDY.commuters?.[c.id];
-      const cPy = document.createElement('span');
-      cPy.className = 'commuter-pinyin tile-pinyin';
-      if (cStudy?.chipPySegs) renderTonePinyin(cPy, cStudy.chipPySegs);
-      const cGloss = document.createElement('span');
-      cGloss.className = 'commuter-gloss';
-      cGloss.textContent = cStudy?.chipEn || '';
-      const dots = document.createElement('div');
-      dots.className = 'patience-dots';
-      for (let i = 0; i < c.maxPatience; i++) {
-        const d = document.createElement('span');
-        d.className = 'p-dot' + (i < c.patience ? (c.patience <= 1 ? ' crit' : ' on') : '');
-        dots.append(d);
-      }
-      info.append(name, chip);
-      if (cStudy?.chipPySegs) info.append(cPy);
-      if (cStudy?.chipEn) info.append(cGloss);
-      info.append(dots);
-      card.append(img, info);
-      el.commuterLedge.append(card);
-    }
-
-    // Rail Track: locked prefix + open/filled sockets
-    el.railTrack.replaceChildren();
-    for (const p of S.railPrefix || []) {
-      const tStudy = STUDY.tiles?.[p.id];
-      const box = document.createElement('div');
-      box.className = 'rail-prefix-tile';
-      if (tStudy?.soundTip) box.title = tStudy.soundTip;
-      const h = document.createElement('span');
-      h.className = 'tile-hanzi';
-      h.textContent = p.hanzi;
-      const py = document.createElement('span');
-      py.className = 'tile-pinyin';
-      renderTonePinyin(py, tStudy?.pySegs || p.pinyin);
-      box.append(h, py);
-      if (tStudy?.en) {
-        const gl = document.createElement('span');
-        gl.className = 'tile-gloss';
-        gl.textContent = tStudy.en;
-        box.append(gl);
-      }
-      el.railTrack.append(box);
-    }
-
-    const stagedCount = (S.staged || []).filter(Boolean).length;
-    const openEmpty = (S.openSlots || []).length - stagedCount;
-    (S.openSlots || []).forEach((slotDef, idx) => {
-      const tid = S.staged[idx];
-      const tile = tid ? S.rack.find((t) => t.id === tid) : null;
-      const liftAct = byId.get(`lift-${idx}`);
-      if (tile && liftAct) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'rail-slot filled' + (S.preview?.verdict === 'fault' ? ' fault' : '');
-        btn.dataset.gaAction = `lift-${idx}`;
-        const tStudy = STUDY.tiles?.[tile.id];
-        if (tStudy?.soundTip) btn.title = tStudy.soundTip;
-        const h = document.createElement('span');
-        h.className = 'tile-hanzi';
-        h.textContent = tile.hanzi;
-        const py = document.createElement('span');
-        py.className = 'tile-pinyin';
-        renderTonePinyin(py, tStudy?.pySegs || tile.pinyin);
-        const prev = document.createElement('span');
-        prev.className = 'tile-preview';
-        prev.dataset.gaPreview = '';
-        formatDeltaPreview(prev, rules.predictDeltas(S, liftAct));
-        const badges = document.createElement('span');
-        badges.className = 'tile-badges';
-        badges.append(prev);
-        if (stagedCount === 1 || S.editsLeft === 1) {
-          const lim = document.createElement('span');
-          lim.className = 'tile-limit';
-          const ratio = stagedCount === 1 ? '1/2' : '1/6';
-          lim.dataset.gaLimit = ratio;
-          lim.textContent = ratio;
-          badges.append(lim);
-        }
-        btn.append(h, py);
-        if (tStudy?.en) {
-          const gl = document.createElement('span');
-          gl.className = 'tile-gloss';
-          gl.textContent = tStudy.en;
-          btn.append(gl);
-        }
-        btn.append(badges);
-        bindInstantAction(btn, liftAct.id, idx);
-        el.railTrack.append(btn);
-      } else {
-        const div = document.createElement('div');
-        div.className = 'rail-slot';
-        const role = document.createElement('span');
-        role.className = 'slot-role';
-        role.textContent = isZh() ? slotDef.labelZh : slotDef.labelEn;
-        div.append(role);
-        el.railTrack.append(div);
-      }
-    });
-
-    // Preview slip & first-action confirmation
-    const pv = S.preview || { verdict: 'empty', en: '', zh: '' };
-    el.slip.dataset.verdict = pv.verdict;
-    if (S.events?.[0]?.kind === 'wait') {
-      el.slip.textContent = isZh() ? `已等待 · 第${S.round || 0}回合` : `Waited · Turn ${S.round || 0}`;
-      if (firstConfirmed) el.slip.setAttribute('data-ga-confirmed', 'tile-0');
-    } else if (firstConfirmed && S.waveIndex === 0 && S.staged[0] === 'ba' && !S.staged[1]) {
-      el.slip.textContent = T('first.confirmed');
-      el.slip.setAttribute('data-ga-confirmed', 'tile-0');
-    } else {
-      el.slip.textContent = isZh() ? pv.zh : pv.en;
-      if (firstConfirmed) el.slip.setAttribute('data-ga-confirmed', 'tile-0');
-      else el.slip.removeAttribute('data-ga-confirmed');
-    }
-
-    // Live Sentence Blueprint bar (Study Mode)
-    if (el.sentenceBlueprint) {
-      const wStudy = STUDY.waves?.[S.waveId];
-      if (el.bpFormula) el.bpFormula.textContent = wStudy?.formulaEn || '';
-      const hanziParts = [];
-      const glossParts = [];
-      for (const p of S.railPrefix || []) {
-        hanziParts.push(p.hanzi);
-        glossParts.push(STUDY.tiles?.[p.id]?.en || p.hanzi);
-      }
-      (S.openSlots || []).forEach((slotDef, idx) => {
-        const tid = S.staged?.[idx];
-        const tile = tid ? (S.rack || []).find((t) => t.id === tid) : null;
-        if (tile) {
-          hanziParts.push(tile.hanzi);
-          glossParts.push(STUDY.tiles?.[tile.id]?.en || tile.hanzi);
-        } else {
-          glossParts.push(`[${slotDef.labelEn}]`);
-        }
-      });
-      const fullHanzi = hanziParts.join('');
-      let naturalEn = null;
-      if (pv.verdict === 'clear' && pv.matchedIds?.length) {
-        const matchedId = pv.matchedIds[0];
-        naturalEn = STUDY.commuters?.[matchedId]?.fullEn || null;
-      } else if ((S.staged || []).every(Boolean) && (S.staged || []).length === (S.openSlots || []).length) {
-        const found = (S.commuters || []).find((c) => Array.isArray(c.match) && c.match.length === S.staged.length && c.match.every((id, i) => id === S.staged[i]));
-        if (found) naturalEn = STUDY.commuters?.[found.id]?.fullEn || null;
-      }
-      if (el.bpEnglish) {
-        el.bpEnglish.textContent = naturalEn ? `\u201c${naturalEn}\u201d` : glossParts.join(' \u00b7 ');
-        el.bpEnglish.dataset.matched = naturalEn ? '1' : '0';
-      }
-      if (el.bpTip) {
-        const faultTip = (pv.verdict === 'fault' && pv.faultCode && STUDY.faults?.[pv.faultCode]?.enStudy) || '';
-        el.bpTip.textContent = faultTip || wStudy?.methodEn || '';
-        el.bpTip.dataset.kind = faultTip ? 'fault' : 'method';
-      }
-      if (el.speakSentence) {
-        el.speakSentence.dataset.hanzi = fullHanzi;
-        const lbl = audioEnabled ? T('action.speak') : `${T('action.speak')} (${T('action.mute')})`;
-        el.speakSentence.setAttribute('aria-label', lbl);
-        el.speakSentence.title = lbl;
-      }
-    }
-
-    // Porcelain Magnet Rack (5 tiles: tile-0 .. tile-4)
-    el.magnetRack.replaceChildren();
-    (S.rack || []).forEach((tile, idx) => {
-      const actId = `tile-${idx}`;
-      const act = byId.get(actId);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'magnet-tile' + (tile.brass ? ' brass-tile' : '');
-      btn.dataset.gaAction = actId;
-      btn.disabled = !act;
-      // First-action prompt & next-action prompt
-      if (!firstConfirmed && actId === 'tile-0' && S.waveIndex === 0 && act) {
-        btn.setAttribute('data-ga-prompt', 'tile-0');
-      } else if (firstConfirmed && actId === 'tile-1' && S.waveIndex === 0 && act) {
-        btn.setAttribute('data-ga-prompt', 'tile-1');
-      }
-      const tStudy = STUDY.tiles?.[tile.id];
-      if (tStudy?.soundTip) btn.title = tStudy.soundTip;
-      const h = document.createElement('span');
-      h.className = 'tile-hanzi';
-      h.textContent = tile.hanzi;
-      const py = document.createElement('span');
-      py.className = 'tile-pinyin';
-      renderTonePinyin(py, tStudy?.pySegs || tile.pinyin);
-      btn.append(h, py);
-      if (tStudy?.en) {
-        const gl = document.createElement('span');
-        gl.className = 'tile-gloss';
-        gl.textContent = tStudy.en;
-        btn.append(gl);
-      }
-      if (act) {
-        const prev = document.createElement('span');
-        prev.className = 'tile-preview';
-        prev.dataset.gaPreview = '';
-        formatDeltaPreview(prev, rules.predictDeltas(S, act));
-        const badges = document.createElement('span');
-        badges.className = 'tile-badges';
-        badges.append(prev);
-        if (openEmpty === 1 || S.editsLeft === 1) {
-          const lim = document.createElement('span');
-          lim.className = 'tile-limit';
-          const ratio = openEmpty === 1 ? '1/2' : '1/6';
-          lim.dataset.gaLimit = ratio;
-          lim.textContent = ratio;
-          badges.append(lim);
-        }
-        btn.append(badges);
-      }
-      bindInstantAction(btn, actId, idx % 2);
-      el.magnetRack.append(btn);
-    });
-
-    // Controls: Undo, Wait (idle), Dispatch
-    const undoAct = byId.get('undo');
-    el.btnUndo.disabled = !undoAct;
-    if (undoAct) formatDeltaPreview(el.prevUndo, rules.predictDeltas(S, undoAct));
-    else el.prevUndo.replaceChildren();
-    if (el.limUndo) el.limUndo.hidden = !undoAct;
-
+    el.btnUndo.disabled = !byId.has('undo');
+    el.btnUndo.title = T('edit.cost');
     el.btnWait.disabled = !byId.has('wait');
+    el.btnWait.title = T('guide.wait');
+    const dispatch = byId.get('dispatch');
+    const stamped = el.railTrack.dataset.verdict === 'stamped' && byId.has('lift-0') && byId.has('lift-1');
+    el.btnDispatch.hidden = stamped;
+    $('btn-lift').hidden = !stamped;
+    el.btnDispatch.disabled = !dispatch || stamped;
+    const delta = dispatch && rules.predictDeltas(S, dispatch);
+    el.btnDispatch.classList.toggle('fault', !!dispatch && S.preview.verdict !== 'clear');
+    el.prevDispatch.textContent = delta?.jams ? T('jam.penalty') : delta?.cleared ? '+' + delta.cleared : '';
+    el.prevDispatch.dataset.gaImpact = delta?.impact || 'low';
 
-    const dispAct = byId.get('dispatch');
-    el.btnDispatch.disabled = !dispAct;
-    el.btnDispatch.classList.toggle('fault', pv.verdict === 'fault' || pv.verdict === 'misread');
-    if (dispAct) formatDeltaPreview(el.prevDispatch, rules.predictDeltas(S, dispAct));
-    else el.prevDispatch.replaceChildren();
-
-    // Pause chapter summary
-    if (el.pauseChapters) {
-      const chs = (S.chaptersCleared || []).sort((a, b) => a - b);
-      el.pauseChapters.textContent = chs.length
-        ? (isZh() ? `已通关章节：${chs.join(', ')}` : `Cleared chapters: ${chs.join(', ')}`)
-        : (isZh() ? '覆盖全部 18 课实用汉语语法' : 'Covers all 18 Conversational Chinese chapters');
-    }
-
-    // End panel
-    const ended = st !== 'playing';
-    el.world.dataset.ended = String(ended);
+    el.pauseChapters.textContent = T('pause.progress') + ' ' + el.valCleared.textContent + ' · ' + T('pause.scope');
+    const ended = status !== 'playing';
     el.endPanel.hidden = !ended;
     if (ended) {
-      el.endSeal.textContent = st === 'won' ? '★ 18 CH' : '✕ JAM';
-      el.endTitle.textContent = T(st === 'won' ? 'end.won.title' : 'end.lost.title');
-      el.endSub.textContent = T(st === 'won' ? 'end.won.sub' : 'end.lost.sub');
-      el.endStats.textContent = `${S.cleared}/${S.quota} · ${S.score}`;
-      if (el.endCause) {
-        if (st === 'lost') {
-          el.endCause.hidden = false;
-          el.endCause.textContent = isZh()
-            ? `卡轨 ${S.jams}/${S.maxJams} — 轨道卡死`
-            : `Jams ${S.jams}/${S.maxJams} — Rail jammed`;
-        } else {
-          el.endCause.hidden = true;
-          el.endCause.textContent = '';
-        }
-      }
-    } else if (el.endCause) {
-      el.endCause.hidden = true;
+      el.endPanel.dataset.result = status;
+      el.endTitle.textContent = T('end.' + status + '.title');
+      el.endSub.textContent = T('end.' + status + '.sub');
+      el.endCause.hidden = status !== 'lost';
+      el.endCause.textContent = T('hud.jams') + ' ' + el.valJams.textContent;
+      el.endStats.textContent = el.valCleared.textContent + ' ' + T('hud.cleared') + '   ·   ' + S.score + ' ' + T('points');
+    } else if (focus) {
+      const selector = '[data-ga-action="' + focus + '"]:enabled';
+      const fallback = S.preview.verdict === 'clear' ? el.btnDispatch : document.querySelector('#magnet-rack button:enabled, #rail-track button:enabled');
+      (stamped ? $('btn-lift') : document.querySelector(selector) || fallback || el.btnWait).focus({preventScroll: true});
     }
-
-    // Preserve keyboard focus when DOM buttons are rebuilt or end panel opens
-    if (restoreActionFocus && !ended) {
-      const same = document.querySelector(`[data-ga-action="${restoreActionFocus}"]:not(:disabled)`);
-      const fallback = document.querySelector('#magnet-rack [data-ga-action]:not(:disabled)')
-        || document.querySelector('#btn-dispatch:not(:disabled)')
-        || document.querySelector('[data-ga-action]:not(:disabled):not([data-ga-action="wait"])')
-        || document.querySelector('[data-ga-action]:not(:disabled)');
-      (same || fallback)?.focus({ preventScroll: true });
-    } else if (restoreActionFocus && ended) {
-      if (el.endReset) {
-        el.endReset.hidden = false;
-        el.endReset.focus({ preventScroll: true });
-        queueMicrotask(() => {
-          if (K.api.status() !== 'playing') {
-            el.endReset.hidden = false;
-            el.endReset.focus({ preventScroll: true });
-          }
-        });
-      }
-    }
-
-    renderLifeBubbles();
   }
 
-  function handleAction(actionId, slotIdx = 0) {
-    const gaState = document.documentElement.dataset.gaState;
-    if (gaState === 'ready' || gaState === 'paused') return;
-    const readyEl = $('ready-modal');
-    const menuEl = $('menu');
-    const guideEl = $('study-guide');
-    if ((readyEl && !readyEl.hidden) || (menuEl && !menuEl.hidden) || (guideEl && guideEl.open)) return;
-    if (K.api.status() !== 'playing') return;
-    const beforeSt = K.api.status();
-    lastSteppedActionId = actionId;
-    const ok = K.api.step(actionId);
+  function handleAction(actionId) {
+    if (document.documentElement.dataset.gaState !== 'playing' || K.api.status() !== 'playing') return;
+    const ok = G.step(actionId);
     if (!ok) return;
     const S = K.api.state();
     const afterSt = K.api.status();
-    if (actionId === 'tile-0') firstConfirmed = true;
 
     const ev = S.events?.[0]?.kind || actionId;
     if (afterSt === 'won') {
-      triggerActionAnim('peak', slotIdx);
       const occ = nextOccurrence('win');
       markImpact(el.endPanel, occ);
       playCue('peak', 'win', occ);
     } else if (afterSt === 'lost') {
-      triggerActionAnim('fault', slotIdx);
       const occ = nextOccurrence('loss');
       markImpact(el.endPanel, occ);
       playCue('jammed', 'loss', occ);
     } else if (ev === 'clear') {
-      triggerActionAnim('clear', slotIdx);
       const occ = nextOccurrence('clear');
       markImpact(el.slip, occ);
       playCue('clear', 'contact', occ);
     } else if (ev === 'fault' || ev === 'expire') {
-      triggerActionAnim('fault', slotIdx);
       const occ = nextOccurrence('fault');
       markImpact(el.slip, occ);
       playCue('jam', 'mistake', occ);
-    } else if (beforeSt === 'playing') {
-      triggerActionAnim('stage', slotIdx);
+    } else {
       const occ = nextOccurrence('seat');
       markImpact(el.slip, occ);
       playCue('seat', 'contact', occ);
     }
   }
 
-  // Kernel change hook (handles both user clicks AND programmatic G.step / G.reset / G.restore!)
-  K.on((ev) => {
+  K.on(ev => {
     const S = K.api.state();
     if (!S) return;
-    const st = K.api.status();
     if (ev === 'reset') {
-      firstConfirmed = false;
-      openingExchangeStage = 0;
-      openingStartTime = getNow();
-      castRevision = { lin: 1 };
-      castPose = { lin: 'idle' };
-      castAction = { lin: '' };
-      for (const c of S.commuters || []) {
-        castRevision[c.id] = 1;
-        castPose[c.id] = 'idle';
-        castAction[c.id] = '';
-      }
-      lastActionAnim = { at: -9999, kind: 'idle', color: '#F7B539', slotIdx: 0 };
-      render();
-      setBubblesForState(S, 'open');
-      return;
+      castRevision = {lin: 1};
+      castPose = {lin: 'idle'};
+      castAction = {lin: ''};
+    } else if (ev !== 'restore') {
+      const kind = K.api.status() !== 'playing' ? K.api.status() : S.events[0]?.kind;
+      bumpCast(S, kind);
     }
-    if (ev === 'restore') {
-      render();
-      return;
-    }
-    const kind = st !== 'playing' ? st : (S.events?.[0]?.kind || 'stage');
-    if (S.staged[0] === 'ba' && S.waveIndex === 0) firstConfirmed = true;
-    bumpCast(S, kind);
-    triggerActionAnim(kind, 0);
     render();
-    setBubblesForState(S, kind);
   });
 
-  function bindInstantAction(btn, actionId, slotIdx) {
-    btn.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (btn.disabled) return;
-      btn._pdAt = performance.now();
-      handleAction(actionId, slotIdx);
-    });
-    btn.addEventListener('click', (e) => {
-      if (e.detail > 0 && performance.now() - (btn._pdAt || 0) < 500) return;
-      handleAction(actionId, slotIdx);
+  // Two ordinary lifts, charged separately by the rules. Each tile also remains individually removable.
+  $('btn-lift').addEventListener('click', () => {
+    handleAction('lift-0');
+    handleAction('lift-1');
+    el.magnetRack.querySelector('button:enabled')?.focus({preventScroll: true});
+  });
+  el.world.addEventListener('click', event => {
+    const button = event.target.closest('button[data-ga-action]');
+    if (button && !button.disabled) handleAction(button.dataset.gaAction);
+  });
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat ||
+        document.documentElement.dataset.gaState !== 'playing' || $('guide').open || el.studyGuide.open) return;
+    const id = /^[1-5]$/.test(event.key) ? 'tile-' + (Number(event.key) - 1) :
+      event.key === 'Backspace' ? 'undo' : null;
+    if (id) {
+      event.preventDefault();
+      document.querySelector('[data-ga-action="' + id + '"]:enabled')?.click();
+    }
+  });
+  for (const button of document.querySelectorAll('[data-guide]')) {
+    button.addEventListener('click', () => $('guide').showModal());
+  }
+  el.mute.addEventListener('click', () => setAudioEnabled(!audioEnabled, true));
+  el.toggleSound.addEventListener('change', () => setAudioEnabled(el.toggleSound.checked, true));
+  for (const input of [el.togglePinyin, $('menu-pinyin')]) {
+    input.addEventListener('change', () => {
+      userToggledPinyin = true;
+      savedPinyinPref = input.checked;
+      applyStudyAndPinyinUI();
     });
   }
 
-  // Wire UI buttons
-  bindInstantAction(el.btnUndo, 'undo', 0);
-  bindInstantAction(el.btnWait, 'wait', 0);
-  bindInstantAction(el.btnDispatch, 'dispatch', 1);
-  el.mute.addEventListener('click', () => setAudioEnabled(!audioEnabled, true));
-  if (el.toggleSound) el.toggleSound.addEventListener('change', () => setAudioEnabled(el.toggleSound.checked, true));
   if (el.studyToggle) {
     el.studyToggle.addEventListener('click', () => setStudyEnabled(!studyEnabled, true));
   }
   if (el.toggleStudy) {
     el.toggleStudy.addEventListener('change', () => setStudyEnabled(el.toggleStudy.checked, true));
-  }
-  if (el.togglePinyin) {
-    el.togglePinyin.addEventListener('change', () => {
-      if (studyEnabled) return;
-      userToggledPinyin = true;
-      savedPinyinPref = el.togglePinyin.checked;
-      document.body.classList.toggle('hide-pinyin', !savedPinyinPref);
-    });
   }
   if (el.speakSentence) {
     el.speakSentence.addEventListener('click', () => speakHanzi(el.speakSentence.dataset.hanzi || ''));
@@ -1280,7 +780,7 @@
         const playBtn = document.createElement('button');
         playBtn.type = 'button';
         playBtn.className = 'speak-btn guide-tone-play';
-        playBtn.textContent = '\ud83d\udd0a';
+        playBtn.append(el.speakSentence.firstElementChild.cloneNode(true));
         playBtn.setAttribute('aria-label', `${T('action.speak')} ${t.hanzi}`);
         playBtn.addEventListener('click', () => speakHanzi(t.hanzi));
         top.append(badge, name, playBtn);
@@ -1376,12 +876,15 @@
     guideOpener = document.activeElement;
     renderStudyGuide(K.api.state());
     el.studyGuide.showModal();
+    el.studyGuide.scrollTop = 0;
     el.closeStudyGuide?.focus({ preventScroll: true });
   }
   function closeStudyGuide() {
     if (el.studyGuide && el.studyGuide.open) el.studyGuide.close();
   }
-  if (el.openStudyGuide) el.openStudyGuide.addEventListener('click', openStudyGuide);
+  for (const button of document.querySelectorAll('[data-study-guide]')) {
+    button.addEventListener('click', openStudyGuide);
+  }
   if (el.closeStudyGuide) el.closeStudyGuide.addEventListener('click', closeStudyGuide);
   if (el.studyGuide) {
     el.studyGuide.addEventListener('close', () => {
@@ -1394,49 +897,31 @@
     });
   }
 
-  // Audio occurrence markers on Start and Retry transitions + keyboard focus handoff
-  let prevGaState = document.documentElement.dataset.gaState || 'ready';
   window.addEventListener('ga:run-state', () => {
-    const st = document.documentElement.dataset.gaState;
-    if (st === 'playing') {
-      const occ = nextOccurrence('start');
-      markImpact(el.world, occ);
-      if (prevGaState === 'ready') {
-        const firstAct = document.querySelector('[data-ga-action]:not(:disabled):not([data-ga-action="wait"])');
-        firstAct?.focus({ preventScroll: true });
+    const state = document.documentElement.dataset.gaState;
+    el.world.inert = state !== 'playing';
+    $('hud').inert = state === 'ended' || state === 'paused';
+    if (state === 'playing') {
+      markImpact(el.world, nextOccurrence('start'));
+      if (document.activeElement === document.body) {
+        el.magnetRack.querySelector('button:enabled')?.focus({preventScroll: true});
       }
-    } else if (st === 'ready') {
-      sessionCounter += 1;
+    } else if (state === 'ready') {
+      sessionCounter++;
       const occ = nextOccurrence('retry');
       markImpact(el.world, occ);
       playCue('retry', 'ack', occ);
+    } else if (state === 'ended') {
+      el.endReset.focus({preventScroll: true});
     }
-    prevGaState = st;
   });
 
-  // In-game locale switching
-  if (el.langToggle) {
-    el.langToggle.addEventListener('click', async () => {
-      const target = el.langToggle.dataset.gaLocaleSwitch;
-      if (window.GASetLocale && target) {
-        T = await window.GASetLocale(target);
-        lang = T.lang || target;
-        document.documentElement.lang = lang;
-        syncPinyinForLocale();
-        render();
-        setBubblesForState(K.api.state(), 'open');
-      }
-    });
-  }
-  window.addEventListener('ga:locale', (e) => {
-    if (e.detail?.t) {
-      T = e.detail.t;
-      lang = e.detail.lang || lang;
-      syncPinyinForLocale();
-      render();
-      if (el.studyGuide?.open) renderStudyGuide(K.api.state());
-      setBubblesForState(K.api.state(), 'open');
-    }
+  el.langToggle.addEventListener('click', () => window.GASetLocale(el.langToggle.dataset.gaLocaleSwitch));
+  window.addEventListener('ga:locale', e => {
+    T = e.detail.t;
+    lang = T.lang;
+    syncPinyinForLocale();
+    render();
   });
 
   // Stage & Life witnesses
@@ -1479,6 +964,11 @@
   window.__GA_LIFE__ = () => {
     const S = K.api.state();
     const actors = [];
+    const cw = el.world.clientWidth;
+    const ch = el.world.clientHeight;
+    if (getNow() >= poseResetAt) {
+      for (const k of Object.keys(castPose)) castPose[k] = 'idle';
+    }
     const linBox = actorBox('lin');
     if (linBox) {
       actors.push({
@@ -1518,26 +1008,9 @@
     };
   };
 
-  function tick(now) {
-    const t = getNow();
-    if (poseResetAt && t >= poseResetAt) {
-      poseResetAt = 0;
-      castPose.lin = 'idle';
-      for (const k of Object.keys(castPose)) castPose[k] = 'idle';
-    }
-    if (!motionQuery.matches && openingExchangeStage === 0 && t - openingStartTime >= 800) {
-      openingExchangeStage = 1;
-      setBubblesForState(K.api.state(), 'open-reply');
-    }
-    drawDynamic(t);
-    requestAnimationFrame(tick);
-  }
-
-  window.addEventListener('resize', resizeCanvas);
   G.reset(initialSeed);
-  resizeCanvas();
   setAudioEnabled(false, false);
   window.__GA__ = G;
   window.__GA_READY__ = true;
-  requestAnimationFrame(tick);
+  document.querySelector('[data-ga-ui="start"]').disabled = false;
 })();

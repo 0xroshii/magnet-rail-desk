@@ -114,7 +114,7 @@
     return {
       read,
       matches: (key) => key === null || key.startsWith(prefix),
-      append(outcome, { good, target }) {
+      append(outcome, { cleared, quota, good = cleared, target = quota }) {
         const key = prefix + session + '-' + String(++sequence).padStart(10, '0');
         const at = Date.now();
         const [latest] = read();
@@ -235,10 +235,10 @@
     const usable = (el) => el?.getClientRects().length && !el.closest('[inert]') && !el.matches(':disabled');
     const focus = (el) => el?.focus({ preventScroll: true });
     window.addEventListener('focusin', (event) => {
-      if (open && !menu.contains(event.target)) focus(resume);
+      if (open && !menu.contains(event.target) && !event.target.closest('dialog[open]')) focus(resume);
     }, true);
     window.addEventListener('keydown', (event) => {
-      if (!open || event.key !== 'Tab') return;
+      if (!open || event.key !== 'Tab' || event.target.closest('dialog[open]')) return;
       const items = [...menu.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
         .filter((el) => el.tabIndex >= 0 && usable(el));
       const current = items.indexOf(document.activeElement);
@@ -455,7 +455,7 @@
     const ready = authoredReady ?? panel();
     const title = ready.querySelector('h2') ?? element('h2', ready);
     const goal = ready.querySelector('[data-ga-goal]') ?? element('p', ready);
-    const rules = ready.querySelector('#rules') ?? element('p', ready);
+    const rules = ready.querySelector('#rules') ?? (authoredReady ? null : element('p', ready));
     const start = button(ready, 'start', play, ready.querySelector('[data-ga-ui="start"]'));
     const menu = authoredReady ? document.querySelector('#menu') : panel();
     const heading = menu.querySelector('h2') ?? element('h2', menu);
@@ -463,7 +463,7 @@
     const reset = button(menu, 'reset', restart, menu.querySelector('[data-ga-ui="reset"]'));
     const endReset = button(host, 'reset', restart, authoredReady && document.querySelector('#end-reset'));
     const focus = pauseFocus(menu, resume, () => pause);
-    for (const dialog of [ready, menu]) {
+    for (const dialog of authoredReady ? [menu] : [ready, menu]) {
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
     }
@@ -481,13 +481,13 @@
     const sourceGoal = [...document.querySelectorAll('[data-ga-goal], #goal, #brief')].find((el) => !ready.contains(el));
     function translate() {
       const copy = /^zh/i.test(root.lang) ? strings.zh : strings.en;
-      title.textContent = sourceTitle?.textContent.trim() || document.title || copy.title;
-      goal.textContent = sourceGoal?.textContent.trim() || copy.goal;
-      rules.textContent = copy.first;
+      if (!title.hasAttribute("data-i18n")) title.textContent = sourceTitle?.textContent.trim() || document.title || copy.title;
+      if (!goal.hasAttribute("data-i18n")) goal.textContent = sourceGoal?.textContent.trim() || copy.goal;
+      if (rules) rules.textContent = copy.first;
       for (const [key, el] of Object.entries({ start, pause, heading, resume, reset })) {
-        if (el.textContent !== copy[key]) el.textContent = copy[key];
+        if (!el.hasAttribute('data-i18n') && el.textContent !== copy[key]) el.textContent = copy[key];
       }
-      endReset.textContent = copy.endReset;
+      if (!endReset.hasAttribute('data-i18n')) endReset.textContent = copy.endReset;
       ready.setAttribute('aria-label', title.textContent);
       menu.setAttribute('aria-label', heading.textContent);
     }
@@ -498,10 +498,9 @@
     }
     translate();
 
-    const allowed = '[data-ga-ui="start"], [data-ga-ui="pause"], [data-ga-ui="resume"], [data-ga-ui="reset"], [data-ga-locale-switch], #mute, #sound, .toggles, #study-toggle, #open-study-guide, #speak-sentence, #study-guide';
+    const allowed = '[data-guide], [data-ga-ui="start"], [data-ga-ui="pause"], [data-ga-ui="resume"], [data-ga-ui="reset"], [data-ga-locale-switch], #mute, #sound, .toggles';
     function gate(event) {
-      const studyGuide = document.getElementById('study-guide');
-      if (studyGuide && studyGuide.open) return;
+      if (event.target.closest?.('dialog[open]')) return;
       const state = root.dataset.gaState;
       const control = event.target.closest?.(allowed);
       let action;

@@ -4,8 +4,8 @@
   "description": "Interactive Mandarin Chinese grammar puzzle covering all 18 Conversational Chinese Grammar chapters on the STPMVO magnetic rail desk.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0A1826",
-  "theme_color": "#0A1826",
+  "background_color": "#123e38",
+  "theme_color": "#123e38",
   "icons": [
     {
       "src": "icon.png",

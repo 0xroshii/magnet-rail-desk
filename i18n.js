@@ -6,6 +6,10 @@
   document.documentElement.lang = currentLang;
 
   const cache = new Map();
+  // A portable build embeds both dictionaries before boot.
+  for (const [lang, table] of Object.entries(window.railLocales || {})) {
+    cache.set(lang, makeTranslator(lang, table));
+  }
 
   function makeTranslator(lang, table) {
     function t(key, vars = {}) {
