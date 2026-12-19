@@ -8,6 +8,36 @@
       "soundTip": "wǒ: dip low; sounds like 'waw'",
       "pySegs": "wǒ"
     },
+    "jintianzaijia": {
+      "en": "today at home",
+      "role": "Time+Place",
+      "soundTip": "jīntiān: two high, flat tones; zài = 'dzai', falling",
+      "pySegs": "jīn|tiān zài jiā"
+    },
+    "chimian": {
+      "en": "eat noodles",
+      "role": "Verb+Object",
+      "soundTip": "chī: ch curled back, i sounds like 'r', not 'ee'; miàn = 'myen'",
+      "pySegs": "chī miàn"
+    },
+    "xianzaizaichezhan": {
+      "en": "now at the station",
+      "role": "Time+Place",
+      "soundTip": "Two zài in a row: 现在 xiànzài (now), then 在 zài (at)",
+      "pySegs": "xiàn|zài zài chē|zhàn"
+    },
+    "hecha": {
+      "en": "drink tea",
+      "role": "Verb+Object",
+      "soundTip": "hē = a raspy 'huh', high; chá rises like asking 'cha?'",
+      "pySegs": "hē chá"
+    },
+    "zaijiajintian": {
+      "en": "home, today ✗",
+      "role": "Place+Time",
+      "soundTip": "English order, not Mandarin: Time comes before Place",
+      "pySegs": "zài jiā jīn|tiān"
+    },
     "p-jiandaole": {
       "en": "picked up",
       "role": "Verb",
@@ -304,6 +334,22 @@
     }
   },
   "commuters": {
+    "nurse-home": {
+      "chipPinyin": "jīntiān zài jiā chī miàn",
+      "chipEn": "eat noodles at home today",
+      "fullEn": "Today I eat noodles at home.",
+      "fullPinyin": "wǒ jīntiān zài jiā chī miàn",
+      "chipPySegs": "jīn|tiān zài jiā chī miàn",
+      "fullPySegs": "wǒ jīn|tiān zài jiā chī miàn"
+    },
+    "courier-tea": {
+      "chipPinyin": "xiànzài zài chēzhàn hē chá",
+      "chipEn": "drink tea at the station now",
+      "fullEn": "I'm drinking tea at the station now.",
+      "fullPinyin": "wǒ xiànzài zài chēzhàn hē chá",
+      "chipPySegs": "xiàn|zài zài chē|zhàn hē chá",
+      "fullPySegs": "wǒ xiàn|zài zài chē|zhàn hē chá"
+    },
     "nurse-san": {
       "chipPinyin": "yì bǎ sǎn",
       "chipEn": "one umbrella",
@@ -434,17 +480,23 @@
     }
   },
   "waves": {
-    "w1-classifiers": {
-      "titleEn": "Measure Words",
-      "formulaEn": "Subject + Verb + 一 + [Measure] + [Noun]",
-      "methodEn": "English says 'an umbrella', but Mandarin puts a measure word between number and noun: 一把伞 = one [handle] umbrella.",
-      "pinyinFocus": "一 changes tone before 3rd and 1st tones: 一把伞 is yì bǎ sǎn and 一张票 is yì zhāng piào."
+    "w1-stpvo-basics": {
+      "titleEn": "STPVO Warmup: Who, When, Where, Do What",
+      "formulaEn": "Subject + [Time + Place] + [Verb + Object]",
+      "methodEn": "Who, when, where, then the action: 我 + 今天 + 在家 + 吃面. Time always comes before Place.",
+      "pinyinFocus": "今天 jīntiān is two high, flat tones. 在 zài is a sharp falling tone, and z sounds like 'dz' in 'kids'."
     },
     "w2-stpmvo-adj": {
       "titleEn": "Time, Place & Adjectives",
       "formulaEn": "Subj + [Time] + [Place]; Subj + [很] + [Adj]",
       "methodEn": "Time and place come before the verb, with time first. Adjectives act as verbs, so use 很 instead of 是 for 'is'.",
       "pinyinFocus": "很挤 hěn jǐ has two 3rd tones in a row, so the first one rises: hén jǐ."
+    },
+    "w1-classifiers": {
+      "titleEn": "Measure Words",
+      "formulaEn": "Subject + Verb + 一 + [Measure] + [Noun]",
+      "methodEn": "English says 'an umbrella', but Mandarin puts a measure word between number and noun: 一把伞 = one [handle] umbrella.",
+      "pinyinFocus": "一 changes tone before 3rd and 1st tones: 一把伞 is yì bǎ sǎn and 一张票 is yì zhāng piào."
     },
     "w3-aspect-chains": {
       "titleEn": "Ongoing Action & Verb Chains",
@@ -484,6 +536,12 @@
     }
   },
   "faults": {
+    "stpvo-pt": {
+      "enStudy": "In STPVO, Time always comes before Place: 今天 jīntiān (today), then 在家 zài jiā (at home)."
+    },
+    "stpvo-vo-last": {
+      "enStudy": "Set the scene first: Time + Place, then Verb + Object last. 我今天在家吃面, not 我吃面今天在家."
+    },
     "ge-san": {
       "enStudy": "伞 sǎn (umbrella) takes 把 bǎ, the measure word for things with handles, not the general 个 gè."
     },
@@ -635,13 +693,13 @@
         "code": "V",
         "name": "Verb",
         "zh": "动词",
-        "ex": "坐地铁去 (take metro, go) / 找到 (look+succeed)"
+        "ex": "吃 chī (eat) / 坐地铁去 (take metro, go)"
       },
       {
         "code": "O",
         "name": "Object",
         "zh": "宾语",
-        "ex": "一把伞 (one [MW] umbrella)"
+        "ex": "面 miàn (noodles) / 一把伞 (one [MW] umbrella)"
       }
     ]
   }

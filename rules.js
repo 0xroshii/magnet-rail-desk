@@ -1,5 +1,5 @@
 // Magnet Rail Desk (磁铁换乘台) — Pure deterministic 18-chapter Mandarin grammar rules.
-// Covers all 18 Conversational Chinese Grammar chapters across 6 Dongmen Bridge Interchange shifts (8 waves).
+// Covers all 18 Conversational Chinese Grammar chapters across 6 Dongmen Bridge Interchange shifts (9 waves).
 (function (root) {
   const SHIFTS = [
     { id: '0600', time: '06:00', nameEn: '06:00 Opening', nameZh: '06:00 首班开闸', chapters: [1, 2, 3] },
@@ -13,35 +13,35 @@
   // Every wave supplies 5 magnetic tiles (tile-0 .. tile-4) for a clean, generalizable 10-action desk.
   const WAVES = [
     {
-      id: 'w1-classifiers',
+      id: 'w1-stpvo-basics',
       shiftIndex: 0,
-      chapters: [3],
-      bayCode: 'CH 3',
+      chapters: [1],
+      bayCode: 'CH 1',
       railPrefix: [
         { id: 'p-wo', hanzi: '我', pinyin: 'wǒ', slot: 'S', locked: true },
-        { id: 'p-jiandaole', hanzi: '捡到了', pinyin: 'jiǎndào le', slot: 'V', locked: true },
-        { id: 'p-yi', hanzi: '一', pinyin: 'yī', slot: 'O', locked: true },
       ],
       openSlots: [
-        { slot: 'M', role: 'classifier', labelEn: 'MW', labelZh: '量词' },
-        { slot: 'O', role: 'noun', labelEn: 'Noun', labelZh: '名词' },
+        { slot: 'T', role: 'timeplace', labelEn: 'Time·Place', labelZh: '时间·地点' },
+        { slot: 'V', role: 'verbobj', labelEn: 'Verb·Obj', labelZh: '动词·宾语' },
       ],
       rack: [
-        { id: 'ba', hanzi: '把', pinyin: 'bǎ', slot: 'M', fitting: 'hook', brass: 0 },
-        { id: 'san', hanzi: '伞', pinyin: 'sǎn', slot: 'O', fitting: 'umbrella', brass: 0 },
-        { id: 'zhang', hanzi: '张', pinyin: 'zhāng', slot: 'M', fitting: 'flat', brass: 0 },
-        { id: 'piao', hanzi: '票', pinyin: 'piào', slot: 'O', fitting: 'ticket', brass: 0 },
-        { id: 'ge', hanzi: '个', pinyin: 'gè', slot: 'M', fitting: 'default', brass: 0 },
+        { id: 'jintianzaijia', hanzi: '今天在家', pinyin: 'jīntiān zài jiā', slot: 'T', fitting: 'time', brass: 0 },
+        { id: 'chimian', hanzi: '吃面', pinyin: 'chī miàn', slot: 'V', fitting: 'verb', brass: 0 },
+        { id: 'xianzaizaichezhan', hanzi: '现在在车站', pinyin: 'xiànzài zài chēzhàn', slot: 'T', fitting: 'time', brass: 0 },
+        { id: 'hecha', hanzi: '喝茶', pinyin: 'hē chá', slot: 'V', fitting: 'verb', brass: 0 },
+        { id: 'zaijiajintian', hanzi: '在家今天', pinyin: 'zài jiā jīntiān', slot: 'P', fitting: 'place', brass: 0 },
       ],
       commuters: [
-        { id: 'nurse-san', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '一把伞', icon: 'umbrella', patience: 6, maxPatience: 6, match: ['ba', 'san'], chapter: 3, rewardBrass: 1 },
-        { id: 'courier-piao', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '一张票', icon: 'ticket', patience: 7, maxPatience: 7, match: ['zhang', 'piao'], chapter: 3, rewardBrass: 1 },
+        { id: 'nurse-home', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '今天在家吃面', icon: 'clock', patience: 6, maxPatience: 6, match: ['jintianzaijia', 'chimian'], chapter: 1, rewardBrass: 1 },
+        { id: 'courier-tea', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '现在在车站喝茶', icon: 'train', patience: 7, maxPatience: 7, match: ['xianzaizaichezhan', 'hecha'], chapter: 1, rewardBrass: 1 },
       ],
       nextCast: 'student',
       nextChip: '车很挤',
       faults: [
-        { seq: ['ge', 'san'], ruleId: 'K2', paramKey: 'strictClassifier', kind: 'wrong-classifier', code: 'ge-san', en: 'Use 把 for 伞, not 个.', zh: '「伞」用「把」，不用「个」。' },
-        { seq: ['ge', 'piao'], ruleId: 'K2', paramKey: 'strictClassifier', kind: 'wrong-classifier', code: 'ge-piao', en: 'Use 张 for 票, not 个.', zh: '「票」用「张」，不用「个」。' },
+        { seq: ['zaijiajintian', 'chimian'], kind: 'order-swap', code: 'stpvo-pt', en: 'Time 今天 goes before Place 在家.', zh: '时间「今天」要放在地点「在家」前面。' },
+        { seq: ['zaijiajintian', 'hecha'], kind: 'order-swap', code: 'stpvo-pt', en: 'Time 今天 goes before Place 在家.', zh: '时间「今天」要放在地点「在家」前面。' },
+        { seq: ['chimian', 'jintianzaijia'], kind: 'order-swap', code: 'stpvo-vo-last', en: 'Verb+Object goes last: 今天在家吃面.', zh: '动词宾语放最后：今天在家吃面。' },
+        { seq: ['hecha', 'xianzaizaichezhan'], kind: 'order-swap', code: 'stpvo-vo-last', en: 'Verb+Object goes last: 现在在车站喝茶.', zh: '动词宾语放最后：现在在车站喝茶。' },
       ],
     },
     {
@@ -64,14 +64,46 @@
         { id: 'shi', hanzi: '是', pinyin: 'shì', slot: 'V', fitting: 'copula', brass: 0 },
       ],
       commuters: [
-        { id: 'student-ji', cast: 'student', nameEn: 'Student', nameZh: '学生', chip: '车很挤', icon: 'crowd', patience: 2, maxPatience: 2, match: ['hen', 'ji'], chapter: 2, rewardBrass: 1 },
-        { id: 'courier-tp', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '现在在三号台', icon: 'clock', patience: 3, maxPatience: 3, match: ['xianzai', 'zaisanhao'], chapter: 1, rewardBrass: 1 },
+        { id: 'student-ji', cast: 'student', nameEn: 'Student', nameZh: '学生', chip: '车很挤', icon: 'crowd', patience: 4, maxPatience: 4, match: ['hen', 'ji'], chapter: 2, rewardBrass: 1 },
+        { id: 'courier-tp', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '现在在三号台', icon: 'clock', patience: 5, maxPatience: 5, match: ['xianzai', 'zaisanhao'], chapter: 1, rewardBrass: 1 },
+      ],
+      nextCast: 'nurse',
+      nextChip: '一把伞',
+      faults: [
+        { seq: ['shi', 'ji'], ruleId: 'K1', paramKey: 'forbidShiAdj', kind: 'shi-adjective', code: 'shi-adj', en: 'Use 很 before 挤, not 是.', zh: '形容词「挤」前用「很」，不用「是」。' },
+        { seq: ['zaisanhao', 'xianzai'], kind: 'order-swap', code: 'pt-swap', en: 'Time 现在 sits left of Place.', zh: '时间「现在」必须在地点左侧。' },
+      ],
+    },
+    {
+      id: 'w1-classifiers',
+      shiftIndex: 0,
+      chapters: [3],
+      bayCode: 'CH 3',
+      railPrefix: [
+        { id: 'p-wo', hanzi: '我', pinyin: 'wǒ', slot: 'S', locked: true },
+        { id: 'p-jiandaole', hanzi: '捡到了', pinyin: 'jiǎndào le', slot: 'V', locked: true },
+        { id: 'p-yi', hanzi: '一', pinyin: 'yī', slot: 'O', locked: true },
+      ],
+      openSlots: [
+        { slot: 'M', role: 'classifier', labelEn: 'MW', labelZh: '量词' },
+        { slot: 'O', role: 'noun', labelEn: 'Noun', labelZh: '名词' },
+      ],
+      rack: [
+        { id: 'ba', hanzi: '把', pinyin: 'bǎ', slot: 'M', fitting: 'hook', brass: 0 },
+        { id: 'san', hanzi: '伞', pinyin: 'sǎn', slot: 'O', fitting: 'umbrella', brass: 0 },
+        { id: 'zhang', hanzi: '张', pinyin: 'zhāng', slot: 'M', fitting: 'flat', brass: 0 },
+        { id: 'piao', hanzi: '票', pinyin: 'piào', slot: 'O', fitting: 'ticket', brass: 0 },
+        { id: 'ge', hanzi: '个', pinyin: 'gè', slot: 'M', fitting: 'default', brass: 0 },
+      ],
+      commuters: [
+        { id: 'nurse-san', cast: 'nurse', nameEn: 'Nurse', nameZh: '护士', chip: '一把伞', icon: 'umbrella', patience: 4, maxPatience: 4, match: ['ba', 'san'], chapter: 3, rewardBrass: 1 },
+        { id: 'courier-piao', cast: 'courier', nameEn: 'Courier', nameZh: '快递员', chip: '一张票', icon: 'ticket', patience: 5, maxPatience: 5, match: ['zhang', 'piao'], chapter: 3, rewardBrass: 1 },
       ],
       nextCast: 'nurse',
       nextChip: '正在上车',
       faults: [
-        { seq: ['shi', 'ji'], ruleId: 'K1', paramKey: 'forbidShiAdj', kind: 'shi-adjective', code: 'shi-adj', en: 'Use 很 before 挤, not 是.', zh: '形容词「挤」前用「很」，不用「是」。' },
-        { seq: ['zaisanhao', 'xianzai'], kind: 'order-swap', code: 'pt-swap', en: 'Time 现在 sits left of Place.', zh: '时间「现在」必须在地点左侧。' },
+        { seq: ['ge', 'san'], ruleId: 'K2', paramKey: 'strictClassifier', kind: 'wrong-classifier', code: 'ge-san', en: 'Use 把 for 伞, not 个.', zh: '「伞」用「把」，不用「个」。' },
+        { seq: ['ge', 'piao'], ruleId: 'K2', paramKey: 'strictClassifier', kind: 'wrong-classifier', code: 'ge-piao', en: 'Use 张 for 票, not 个.', zh: '「票」用「张」，不用「个」。' },
       ],
     },
     {
@@ -445,8 +477,9 @@
   }
 
   const BEAT_IDS = [
-    'beat-1-classifiers',
-    'beat-2-stpmvo-adj',
+    'beat-0-stpvo-basics',
+    'beat-1-stpmvo-adj',
+    'beat-2-classifiers',
     'beat-3-aspect-chains',
     'beat-4-verb-frames',
     'beat-5-le-latch',
@@ -483,8 +516,8 @@
       waveId: '',
       shiftIndex: 0,
       shiftTime: '06:00',
-      bayCode: 'CH 3',
-      chaptersActive: [3],
+      bayCode: 'CH 1',
+      chaptersActive: [1],
       railPrefix: [],
       openSlots: [],
       rack: [],
@@ -873,9 +906,9 @@
         return { quota: 1, maxJams: 10, startBrass: 6, patienceBonus: 6, tightUrgency: false, startWave: split === 'heldout' ? 1 : 0, hiddenSalt };
       }
       if (difficulty === 2) {
-        return { quota: 4, maxJams: 4, startBrass: 5, patienceBonus: 1, tightUrgency: false, startWave: split === 'heldout' ? 2 : 1, hiddenSalt };
+        return { quota: 4, maxJams: 4, startBrass: 5, patienceBonus: 1, tightUrgency: false, startWave: split === 'heldout' ? 3 : 1, hiddenSalt };
       }
-      return { quota: 12, maxJams: 3, startBrass: 4, patienceBonus: 0, tightUrgency: true, startWave: split === 'heldout' ? 3 : 2, hiddenSalt };
+      return { quota: 12, maxJams: 3, startBrass: 4, patienceBonus: 0, tightUrgency: true, startWave: split === 'heldout' ? 4 : 3, hiddenSalt };
     },
     setup(S, task) {
       const spec = task && task.spec ? task.spec : (task || {});

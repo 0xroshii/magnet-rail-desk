@@ -549,8 +549,8 @@
     if (event === 'clear') return T(S.staged.some(Boolean) ? 'hint.lift' : 'hint.clear');
     if (event === 'wait') return T('hint.wait');
     if (S.preview.verdict === 'misread') return T('hint.misread');
-    if (prompt === 'ba') return T('first.prompt');
-    if (prompt === 'san') return T('first.confirmed');
+    if (prompt === 'first') return T('first.prompt');
+    if (prompt === 'second') return T('first.confirmed');
     if (S.preview.verdict === 'empty') return T('hint.empty');
     return isZh() ? S.preview.zh : S.preview.en;
   }
@@ -597,8 +597,8 @@
     el.linUnit.dataset.mood = S.linMood;
     el.commuterLedge.replaceChildren(...S.commuters.map(c => passenger(c, S)));
 
-    const opening = S.waveIndex === 0 && S.commuters.some(c => c.id === 'nurse-san');
-    const prompt = !opening || S.staged[1] ? null : S.staged[0] === 'ba' ? 'san' : !S.staged[0] ? 'ba' : null;
+    const opening = S.waveIndex === 0 && S.commuters.some(c => c.id === 'nurse-home');
+    const prompt = !opening || S.staged[1] ? null : S.staged[0] === 'jintianzaijia' ? 'second' : !S.staged[0] ? 'first' : null;
     paintRail(S, byId);
     renderLesson(S);
     paintRack(S, byId, prompt);
@@ -606,7 +606,7 @@
     el.slip.dataset.verdict = S.events[0]?.kind === 'clear' ? 'clear' : S.preview.verdict;
     el.slip.dataset.gaLifeSpeech = S.linLineKey;
     el.slip.dataset.speaker = 'lin';
-    if (prompt === 'san') el.slip.dataset.gaConfirmed = 'tile-0';
+    if (prompt === 'second') el.slip.dataset.gaConfirmed = 'tile-0';
     else delete el.slip.dataset.gaConfirmed;
 
     el.btnUndo.disabled = !byId.has('undo');
@@ -847,23 +847,28 @@
 
     // 5. Worked Wave Patterns
     const wavesObj = STUDY.waves || {};
-    const waveEntries = Object.entries(wavesObj);
+    const ruleWaves = (rules && rules.WAVES) || [];
+    const waveEntries = ruleWaves.length
+      ? ruleWaves.filter((rw) => wavesObj[rw.id]).map((rw) => [rw.id, wavesObj[rw.id], rw])
+      : Object.entries(wavesObj);
     if (waveEntries.length) {
       const sec = mkSec('guide.waves');
       const list = document.createElement('div');
       list.className = 'guide-wave-list';
-      for (const [wid, w] of waveEntries) {
+      waveEntries.forEach(([wid, w, rw], i) => {
         const item = document.createElement('div');
         item.className = 'guide-wave-card' + (S && S.waveId === wid ? ' active' : '');
+        item.dataset.waveId = wid;
         const title = document.createElement('div');
         title.className = 'guide-wave-title';
-        title.textContent = `${w.titleEn} \u2014 ${w.formulaEn}`;
+        const tag = `Wave ${i + 1}${rw && rw.bayCode ? ` \u00b7 ${rw.bayCode}` : ''}`;
+        title.textContent = `${tag} \u00b7 ${w.titleEn} \u2014 ${w.formulaEn}`;
         const tip = document.createElement('div');
         tip.className = 'guide-wave-tip';
         tip.textContent = w.methodEn;
         item.append(title, tip);
         list.append(item);
-      }
+      });
       sec.append(list);
       frag.append(sec);
     }
