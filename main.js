@@ -1,6 +1,7 @@
 // Magnet Rail Desk (磁铁换乘台) — Full-bleed enamel canvas desk, live ensemble cast, silent-first foley & shared env runtime.
 (async function () {
   const rules = window.GAME_RULES;
+  const STUDY = window.STUDY_DATA || { tiles: {}, commuters: {}, waves: {}, faults: {}, pinyinGuide: {} };
   const ENV_MANIFEST = {
     id: 'mandarin-blueprint',
     version: '0.1.0',
@@ -104,12 +105,27 @@
     endCause: $('end-cause'),
     endStats: $('end-stats'),
     endReset: $('end-reset'),
+    studyToggle: $('study-toggle'),
+    openStudyGuide: $('open-study-guide'),
+    closeStudyGuide: $('close-study-guide'),
+    studyGuide: $('study-guide'),
+    studyGuideBody: $('study-guide-body'),
+    toggleStudy: $('toggle-study'),
     togglePinyin: $('toggle-pinyin'),
+    togglePinyinRow: $('toggle-pinyin-row'),
+    togglePinyinLabel: $('toggle-pinyin-label'),
     toggleSound: $('toggle-sound'),
     pauseChapters: $('pause-chapters'),
+    feedbackRow: $('feedback-row'),
+    sentenceBlueprint: $('sentence-blueprint'),
+    bpFormula: $('bp-formula'),
+    bpEnglish: $('bp-english'),
+    bpTip: $('bp-tip'),
+    speakSentence: $('speak-sentence'),
   };
 
-  // Locale support
+  // Locale & Study Mode support
+  const STUDY_STORAGE_KEY = 'mandarin-blueprint.study';
   let userToggledPinyin = false;
   let T = (k) => k;
   let lang = /^zh/i.test(params.get('lang') || '') ? 'zh-CN' : 'en';
@@ -118,13 +134,143 @@
     lang = T.lang || lang;
   }
   const isZh = () => /^zh/i.test(lang);
-  function syncPinyinForLocale() {
-    if (userToggledPinyin) return;
-    const show = !isZh();
-    document.body.classList.toggle('hide-pinyin', !show);
-    if (el.togglePinyin) el.togglePinyin.checked = show;
+
+  let studyExplicit = false;
+  let studyEnabled = !isZh();
+  let savedPinyinPref = !isZh();
+
+  function readStoredStudy() {
+    try {
+      const v = window.localStorage.getItem(STUDY_STORAGE_KEY);
+      return v === '1' || v === '0' ? v : null;
+    } catch { return null; }
   }
-  syncPinyinForLocale();
+  function writeStoredStudy(val) {
+    try { window.localStorage.setItem(STUDY_STORAGE_KEY, val ? '1' : '0'); } catch {}
+  }
+  function clearUrlStudyParam() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('study')) {
+        u.searchParams.delete('study');
+        window.history.replaceState(null, '', u.toString());
+      }
+    } catch {}
+  }
+  function applyStudyAndPinyinUI() {
+    document.body.dataset.study = studyEnabled ? '1' : '0';
+    if (el.studyToggle) el.studyToggle.setAttribute('aria-pressed', String(studyEnabled));
+    if (el.toggleStudy) el.toggleStudy.checked = studyEnabled;
+    if (studyEnabled) {
+      document.body.classList.remove('hide-pinyin');
+      if (el.togglePinyin) {
+        el.togglePinyin.checked = true;
+        el.togglePinyin.disabled = true;
+      }
+      if (el.togglePinyinRow) el.togglePinyinRow.classList.add('locked');
+      if (el.togglePinyinLabel) el.togglePinyinLabel.textContent = T('pause.pinyinLocked');
+    } else {
+      if (el.togglePinyin) {
+        el.togglePinyin.disabled = false;
+        el.togglePinyin.checked = savedPinyinPref;
+      }
+      if (el.togglePinyinRow) el.togglePinyinRow.classList.remove('locked');
+      if (el.togglePinyinLabel) el.togglePinyinLabel.textContent = T('pause.pinyin');
+      document.body.classList.toggle('hide-pinyin', !savedPinyinPref);
+    }
+  }
+  function initStudyState() {
+    const rawParam = params.get('study');
+    if (rawParam === '1' || rawParam === '0') {
+      studyExplicit = true;
+      studyEnabled = rawParam === '1';
+    } else {
+      const stored = readStoredStudy();
+      if (stored === '1' || stored === '0') {
+        studyExplicit = true;
+        studyEnabled = stored === '1';
+      } else {
+        studyExplicit = false;
+        studyEnabled = !isZh();
+      }
+    }
+    savedPinyinPref = !isZh();
+    applyStudyAndPinyinUI();
+  }
+  function syncPinyinForLocale() {
+    if (!userToggledPinyin) savedPinyinPref = !isZh();
+    if (!studyExplicit) studyEnabled = !isZh();
+    applyStudyAndPinyinUI();
+  }
+  function setStudyEnabled(next, fromUser = false) {
+    const nextBool = Boolean(next);
+    if (fromUser) {
+      studyExplicit = true;
+      writeStoredStudy(nextBool);
+      clearUrlStudyParam();
+    }
+    studyEnabled = nextBool;
+    applyStudyAndPinyinUI();
+    render();
+  }
+  initStudyState();
+
+  // Tone-colored Pinyin & local zh-CN Speech helpers
+  function getSyllableTone(syl) {
+    const nfd = String(syl || '').normalize('NFD');
+    if (nfd.includes('\u0304')) return 1;
+    if (nfd.includes('\u0301')) return 2;
+    if (nfd.includes('\u030c')) return 3;
+    if (nfd.includes('\u0300')) return 4;
+    return 5;
+  }
+  function renderTonePinyin(container, pySegs) {
+    container.replaceChildren();
+    const raw = String(pySegs || '').trim();
+    if (!raw) return;
+    const words = raw.split(/\s+/);
+    words.forEach((word, wIdx) => {
+      if (wIdx > 0) container.append(document.createTextNode(' '));
+      const syls = word.split('|').filter(Boolean);
+      syls.forEach((syl) => {
+        const sp = document.createElement('span');
+        sp.className = 'py-syl';
+        sp.dataset.tone = String(getSyllableTone(syl));
+        sp.textContent = syl;
+        container.append(sp);
+      });
+    });
+  }
+  let cachedLocalZhVoice = null;
+  function pickLocalZhVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    try {
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return cachedLocalZhVoice;
+      const exact = voices.find((v) => v.localService && /^zh[-_]?(CN|Hans)$/i.test(v.lang));
+      const anyZh = voices.find((v) => v.localService && /^zh/i.test(v.lang));
+      cachedLocalZhVoice = exact || anyZh || null;
+      return cachedLocalZhVoice;
+    } catch { return null; }
+  }
+  if ('speechSynthesis' in window && window.speechSynthesis.addEventListener) {
+    try { window.speechSynthesis.addEventListener('voiceschanged', pickLocalZhVoice); } catch {}
+  }
+  function speakHanzi(text) {
+    if (!audioEnabled) return;
+    const clean = String(text || '').trim();
+    if (!clean || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') return;
+    try {
+      const voice = pickLocalZhVoice();
+      if (!voice) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = voice.lang || 'zh-CN';
+      u.voice = voice;
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
 
   // Silent-first Web Audio synthesizer with probe instrumentation
   let audioCtx = null;
@@ -235,6 +381,11 @@
       }
     } else if (masterGain && audioCtx) {
       masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    }
+    if (el.speakSentence) {
+      const lbl = audioEnabled ? T('action.speak') : `${T('action.speak')} (${T('action.mute')})`;
+      el.speakSentence.setAttribute('aria-label', lbl);
+      el.speakSentence.title = lbl;
     }
   }
 
@@ -676,6 +827,13 @@
       const chip = document.createElement('span');
       chip.className = 'commuter-chip';
       chip.textContent = c.chip;
+      const cStudy = STUDY.commuters?.[c.id];
+      const cPy = document.createElement('span');
+      cPy.className = 'commuter-pinyin tile-pinyin';
+      if (cStudy?.chipPySegs) renderTonePinyin(cPy, cStudy.chipPySegs);
+      const cGloss = document.createElement('span');
+      cGloss.className = 'commuter-gloss';
+      cGloss.textContent = cStudy?.chipEn || '';
       const dots = document.createElement('div');
       dots.className = 'patience-dots';
       for (let i = 0; i < c.maxPatience; i++) {
@@ -683,7 +841,10 @@
         d.className = 'p-dot' + (i < c.patience ? (c.patience <= 1 ? ' crit' : ' on') : '');
         dots.append(d);
       }
-      info.append(name, chip, dots);
+      info.append(name, chip);
+      if (cStudy?.chipPySegs) info.append(cPy);
+      if (cStudy?.chipEn) info.append(cGloss);
+      info.append(dots);
       card.append(img, info);
       el.commuterLedge.append(card);
     }
@@ -691,15 +852,23 @@
     // Rail Track: locked prefix + open/filled sockets
     el.railTrack.replaceChildren();
     for (const p of S.railPrefix || []) {
+      const tStudy = STUDY.tiles?.[p.id];
       const box = document.createElement('div');
       box.className = 'rail-prefix-tile';
+      if (tStudy?.soundTip) box.title = tStudy.soundTip;
       const h = document.createElement('span');
       h.className = 'tile-hanzi';
       h.textContent = p.hanzi;
       const py = document.createElement('span');
       py.className = 'tile-pinyin';
-      py.textContent = p.pinyin;
+      renderTonePinyin(py, tStudy?.pySegs || p.pinyin);
       box.append(h, py);
+      if (tStudy?.en) {
+        const gl = document.createElement('span');
+        gl.className = 'tile-gloss';
+        gl.textContent = tStudy.en;
+        box.append(gl);
+      }
       el.railTrack.append(box);
     }
 
@@ -714,12 +883,14 @@
         btn.type = 'button';
         btn.className = 'rail-slot filled' + (S.preview?.verdict === 'fault' ? ' fault' : '');
         btn.dataset.gaAction = `lift-${idx}`;
+        const tStudy = STUDY.tiles?.[tile.id];
+        if (tStudy?.soundTip) btn.title = tStudy.soundTip;
         const h = document.createElement('span');
         h.className = 'tile-hanzi';
         h.textContent = tile.hanzi;
         const py = document.createElement('span');
         py.className = 'tile-pinyin';
-        py.textContent = tile.pinyin;
+        renderTonePinyin(py, tStudy?.pySegs || tile.pinyin);
         const prev = document.createElement('span');
         prev.className = 'tile-preview';
         prev.dataset.gaPreview = '';
@@ -735,7 +906,14 @@
           lim.textContent = ratio;
           badges.append(lim);
         }
-        btn.append(h, py, badges);
+        btn.append(h, py);
+        if (tStudy?.en) {
+          const gl = document.createElement('span');
+          gl.className = 'tile-gloss';
+          gl.textContent = tStudy.en;
+          btn.append(gl);
+        }
+        btn.append(badges);
         bindInstantAction(btn, liftAct.id, idx);
         el.railTrack.append(btn);
       } else {
@@ -764,6 +942,52 @@
       else el.slip.removeAttribute('data-ga-confirmed');
     }
 
+    // Live Sentence Blueprint bar (Study Mode)
+    if (el.sentenceBlueprint) {
+      const wStudy = STUDY.waves?.[S.waveId];
+      if (el.bpFormula) el.bpFormula.textContent = wStudy?.formulaEn || '';
+      const hanziParts = [];
+      const glossParts = [];
+      for (const p of S.railPrefix || []) {
+        hanziParts.push(p.hanzi);
+        glossParts.push(STUDY.tiles?.[p.id]?.en || p.hanzi);
+      }
+      (S.openSlots || []).forEach((slotDef, idx) => {
+        const tid = S.staged?.[idx];
+        const tile = tid ? (S.rack || []).find((t) => t.id === tid) : null;
+        if (tile) {
+          hanziParts.push(tile.hanzi);
+          glossParts.push(STUDY.tiles?.[tile.id]?.en || tile.hanzi);
+        } else {
+          glossParts.push(`[${slotDef.labelEn}]`);
+        }
+      });
+      const fullHanzi = hanziParts.join('');
+      let naturalEn = null;
+      if (pv.verdict === 'clear' && pv.matchedIds?.length) {
+        const matchedId = pv.matchedIds[0];
+        naturalEn = STUDY.commuters?.[matchedId]?.fullEn || null;
+      } else if ((S.staged || []).every(Boolean) && (S.staged || []).length === (S.openSlots || []).length) {
+        const found = (S.commuters || []).find((c) => Array.isArray(c.match) && c.match.length === S.staged.length && c.match.every((id, i) => id === S.staged[i]));
+        if (found) naturalEn = STUDY.commuters?.[found.id]?.fullEn || null;
+      }
+      if (el.bpEnglish) {
+        el.bpEnglish.textContent = naturalEn ? `\u201c${naturalEn}\u201d` : glossParts.join(' \u00b7 ');
+        el.bpEnglish.dataset.matched = naturalEn ? '1' : '0';
+      }
+      if (el.bpTip) {
+        const faultTip = (pv.verdict === 'fault' && pv.faultCode && STUDY.faults?.[pv.faultCode]?.enStudy) || '';
+        el.bpTip.textContent = faultTip || wStudy?.methodEn || '';
+        el.bpTip.dataset.kind = faultTip ? 'fault' : 'method';
+      }
+      if (el.speakSentence) {
+        el.speakSentence.dataset.hanzi = fullHanzi;
+        const lbl = audioEnabled ? T('action.speak') : `${T('action.speak')} (${T('action.mute')})`;
+        el.speakSentence.setAttribute('aria-label', lbl);
+        el.speakSentence.title = lbl;
+      }
+    }
+
     // Porcelain Magnet Rack (5 tiles: tile-0 .. tile-4)
     el.magnetRack.replaceChildren();
     (S.rack || []).forEach((tile, idx) => {
@@ -780,13 +1004,21 @@
       } else if (firstConfirmed && actId === 'tile-1' && S.waveIndex === 0 && act) {
         btn.setAttribute('data-ga-prompt', 'tile-1');
       }
+      const tStudy = STUDY.tiles?.[tile.id];
+      if (tStudy?.soundTip) btn.title = tStudy.soundTip;
       const h = document.createElement('span');
       h.className = 'tile-hanzi';
       h.textContent = tile.hanzi;
       const py = document.createElement('span');
       py.className = 'tile-pinyin';
-      py.textContent = tile.pinyin;
+      renderTonePinyin(py, tStudy?.pySegs || tile.pinyin);
       btn.append(h, py);
+      if (tStudy?.en) {
+        const gl = document.createElement('span');
+        gl.className = 'tile-gloss';
+        gl.textContent = tStudy.en;
+        btn.append(gl);
+      }
       if (act) {
         const prev = document.createElement('span');
         prev.className = 'tile-preview';
@@ -885,7 +1117,8 @@
     if (gaState === 'ready' || gaState === 'paused') return;
     const readyEl = $('ready-modal');
     const menuEl = $('menu');
-    if ((readyEl && !readyEl.hidden) || (menuEl && !menuEl.hidden)) return;
+    const guideEl = $('study-guide');
+    if ((readyEl && !readyEl.hidden) || (menuEl && !menuEl.hidden) || (guideEl && guideEl.open)) return;
     if (K.api.status() !== 'playing') return;
     const beforeSt = K.api.status();
     lastSteppedActionId = actionId;
@@ -977,10 +1210,187 @@
   bindInstantAction(el.btnDispatch, 'dispatch', 1);
   el.mute.addEventListener('click', () => setAudioEnabled(!audioEnabled, true));
   if (el.toggleSound) el.toggleSound.addEventListener('change', () => setAudioEnabled(el.toggleSound.checked, true));
+  if (el.studyToggle) {
+    el.studyToggle.addEventListener('click', () => setStudyEnabled(!studyEnabled, true));
+  }
+  if (el.toggleStudy) {
+    el.toggleStudy.addEventListener('change', () => setStudyEnabled(el.toggleStudy.checked, true));
+  }
   if (el.togglePinyin) {
     el.togglePinyin.addEventListener('change', () => {
+      if (studyEnabled) return;
       userToggledPinyin = true;
-      document.body.classList.toggle('hide-pinyin', !el.togglePinyin.checked);
+      savedPinyinPref = el.togglePinyin.checked;
+      document.body.classList.toggle('hide-pinyin', !savedPinyinPref);
+    });
+  }
+  if (el.speakSentence) {
+    el.speakSentence.addEventListener('click', () => speakHanzi(el.speakSentence.dataset.hanzi || ''));
+  }
+
+  let guideOpener = null;
+  function renderStudyGuide(S) {
+    if (!el.studyGuideBody) return;
+    const pg = STUDY.pinyinGuide || {};
+    const frag = document.createDocumentFragment();
+
+    const mkSec = (titleKey) => {
+      const sec = document.createElement('section');
+      sec.className = 'guide-section';
+      const h3 = document.createElement('h3');
+      h3.textContent = T(titleKey);
+      sec.append(h3);
+      return sec;
+    };
+
+    // 1. How to Play
+    if (Array.isArray(pg.howToPlay)) {
+      const sec = mkSec('guide.howToPlay');
+      const ul = document.createElement('ul');
+      ul.className = 'guide-list';
+      for (const step of pg.howToPlay) {
+        const li = document.createElement('li');
+        li.textContent = step;
+        ul.append(li);
+      }
+      sec.append(ul);
+      frag.append(sec);
+    }
+
+    // 2. Five Tones & Playable Examples
+    if (Array.isArray(pg.tones)) {
+      const sec = mkSec('guide.tones');
+      const note = document.createElement('p');
+      note.className = 'guide-note';
+      note.textContent = T('guide.toneNote');
+      sec.append(note);
+      const grid = document.createElement('div');
+      grid.className = 'guide-tone-grid';
+      for (const t of pg.tones) {
+        const card = document.createElement('div');
+        card.className = 'guide-tone-card';
+        const top = document.createElement('div');
+        top.className = 'guide-tone-top';
+        const badge = document.createElement('span');
+        badge.className = 'tone-badge py-syl';
+        badge.dataset.tone = String(t.num);
+        badge.textContent = `${t.num} \u00b7 ${t.mark}`;
+        const name = document.createElement('strong');
+        name.textContent = t.name;
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'speak-btn guide-tone-play';
+        playBtn.textContent = '\ud83d\udd0a';
+        playBtn.setAttribute('aria-label', `${T('action.speak')} ${t.hanzi}`);
+        playBtn.addEventListener('click', () => speakHanzi(t.hanzi));
+        top.append(badge, name, playBtn);
+        const ex = document.createElement('div');
+        ex.className = 'guide-tone-ex';
+        const exHz = document.createElement('span');
+        exHz.className = 'guide-tone-hz';
+        exHz.textContent = t.hanzi + ' ';
+        const exPy = document.createElement('span');
+        exPy.className = 'py-syl';
+        exPy.dataset.tone = String(t.num);
+        exPy.textContent = t.ex;
+        ex.append(exHz, exPy);
+        const cue = document.createElement('div');
+        cue.className = 'guide-tone-cue';
+        cue.textContent = t.cue;
+        card.append(top, ex, cue);
+        grid.append(card);
+      }
+      sec.append(grid);
+      frag.append(sec);
+    }
+
+    // 3. STPMVO Chart
+    if (Array.isArray(pg.stpmvo)) {
+      const sec = mkSec('guide.stpmvo');
+      const grid = document.createElement('div');
+      grid.className = 'guide-stpmvo-grid';
+      for (const item of pg.stpmvo) {
+        const box = document.createElement('div');
+        box.className = 'guide-stpmvo-card';
+        const hd = document.createElement('div');
+        hd.className = 'guide-stpmvo-head';
+        hd.textContent = `${item.code} \u00b7 ${item.name} (${item.zh})`;
+        const ex = document.createElement('div');
+        ex.className = 'guide-stpmvo-ex';
+        ex.textContent = item.ex;
+        box.append(hd, ex);
+        grid.append(box);
+      }
+      sec.append(grid);
+      frag.append(sec);
+    }
+
+    // 4. Tricky Pinyin Sounds
+    if (Array.isArray(pg.trickySounds)) {
+      const sec = mkSec('guide.sounds');
+      const grid = document.createElement('div');
+      grid.className = 'guide-sounds-grid';
+      for (const s of pg.trickySounds) {
+        const row = document.createElement('div');
+        row.className = 'guide-sound-row';
+        const py = document.createElement('strong');
+        py.className = 'guide-sound-key';
+        py.textContent = s.py;
+        const desc = document.createElement('span');
+        desc.textContent = `${s.like} \u2014 ${s.ex}`;
+        row.append(py, desc);
+        grid.append(row);
+      }
+      sec.append(grid);
+      frag.append(sec);
+    }
+
+    // 5. Worked Wave Patterns
+    const wavesObj = STUDY.waves || {};
+    const waveEntries = Object.entries(wavesObj);
+    if (waveEntries.length) {
+      const sec = mkSec('guide.waves');
+      const list = document.createElement('div');
+      list.className = 'guide-wave-list';
+      for (const [wid, w] of waveEntries) {
+        const item = document.createElement('div');
+        item.className = 'guide-wave-card' + (S && S.waveId === wid ? ' active' : '');
+        const title = document.createElement('div');
+        title.className = 'guide-wave-title';
+        title.textContent = `${w.titleEn} \u2014 ${w.formulaEn}`;
+        const tip = document.createElement('div');
+        tip.className = 'guide-wave-tip';
+        tip.textContent = w.methodEn;
+        item.append(title, tip);
+        list.append(item);
+      }
+      sec.append(list);
+      frag.append(sec);
+    }
+
+    el.studyGuideBody.replaceChildren(frag);
+  }
+
+  function openStudyGuide() {
+    if (!el.studyGuide || el.studyGuide.open) return;
+    guideOpener = document.activeElement;
+    renderStudyGuide(K.api.state());
+    el.studyGuide.showModal();
+    el.closeStudyGuide?.focus({ preventScroll: true });
+  }
+  function closeStudyGuide() {
+    if (el.studyGuide && el.studyGuide.open) el.studyGuide.close();
+  }
+  if (el.openStudyGuide) el.openStudyGuide.addEventListener('click', openStudyGuide);
+  if (el.closeStudyGuide) el.closeStudyGuide.addEventListener('click', closeStudyGuide);
+  if (el.studyGuide) {
+    el.studyGuide.addEventListener('close', () => {
+      const target = (guideOpener && document.contains(guideOpener)) ? guideOpener : el.openStudyGuide;
+      guideOpener = null;
+      target?.focus?.({ preventScroll: true });
+    });
+    el.studyGuide.addEventListener('click', (e) => {
+      if (e.target === el.studyGuide) closeStudyGuide();
     });
   }
 
@@ -1024,6 +1434,7 @@
       lang = e.detail.lang || lang;
       syncPinyinForLocale();
       render();
+      if (el.studyGuide?.open) renderStudyGuide(K.api.state());
       setBubblesForState(K.api.state(), 'open');
     }
   });

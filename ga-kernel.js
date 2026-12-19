@@ -498,8 +498,10 @@
     }
     translate();
 
-    const allowed = '[data-ga-ui="start"], [data-ga-ui="pause"], [data-ga-ui="resume"], [data-ga-ui="reset"], [data-ga-locale-switch], #mute, #sound, .toggles';
+    const allowed = '[data-ga-ui="start"], [data-ga-ui="pause"], [data-ga-ui="resume"], [data-ga-ui="reset"], [data-ga-locale-switch], #mute, #sound, .toggles, #study-toggle, #open-study-guide, #speak-sentence, #study-guide';
     function gate(event) {
+      const studyGuide = document.getElementById('study-guide');
+      if (studyGuide && studyGuide.open) return;
       const state = root.dataset.gaState;
       const control = event.target.closest?.(allowed);
       let action;

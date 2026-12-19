@@ -44,5 +44,19 @@
   "end.won.title": "Peak Clearance",
   "end.won.sub": "All 16 commuters cleared across 18 chapters.",
   "end.lost.title": "Bay 03 Jammed",
-  "end.lost.sub": "Three jams halted the transfer rail."
+  "end.lost.sub": "Three jams halted the transfer rail.",
+  "action.study": "Study",
+  "action.guide": "Guide",
+  "action.speak": "Listen",
+  "action.close": "Close",
+  "pause.study": "Study Mode (English + Grammar)",
+  "pause.pinyinLocked": "Tone-Marked Pinyin (on in Study Mode)",
+  "guide.title": "Mandarin Blueprint & Pinyin Guide",
+  "guide.howToPlay": "How to Play",
+  "guide.tones": "Five Tones & Color Key",
+  "guide.stpmvo": "STPMVO Sentence Blueprint",
+  "guide.sounds": "Tricky Pinyin Sounds",
+  "guide.waves": "All 8 Shift Patterns",
+  "guide.toneNote": "Unmute Desk Audio to hear local Mandarin speech.",
+  "blueprint.label": "Blueprint"
 }

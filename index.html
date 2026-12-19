@@ -40,6 +40,8 @@
       </div>
     </div>
     <div class="station-tools">
+      <button class="tool-btn study-btn" id="study-toggle" type="button" aria-pressed="true" data-i18n="action.study">Study</button>
+      <button class="tool-btn guide-btn" id="open-study-guide" type="button" data-i18n="action.guide">Guide</button>
       <button class="tool-btn lang-btn" id="lang-toggle" type="button" data-ga-locale-switch="zh-CN">中文</button>
       <button class="tool-btn" id="mute" type="button" data-ga-audio="mute" aria-pressed="false">
         <span id="mute-label" data-i18n="action.mute">Muted</span>
@@ -68,7 +70,17 @@
         <div class="rail-channel" id="rail-track" role="group" aria-label="STPMVO Rail"></div>
       </div>
 
-      <output id="slip" class="preview-slip" data-ga-feedback data-verdict="empty" aria-live="polite"></output>
+      <div class="feedback-row" id="feedback-row">
+        <output id="slip" class="preview-slip" data-ga-feedback data-verdict="empty" aria-live="polite"></output>
+        <aside id="sentence-blueprint" class="sentence-blueprint" aria-live="polite">
+          <div class="bp-head">
+            <span class="bp-formula" id="bp-formula"></span>
+            <button type="button" id="speak-sentence" class="speak-btn" aria-label="Listen" title="Listen">🔊</button>
+          </div>
+          <div class="bp-english" id="bp-english"></div>
+          <div class="bp-tip" id="bp-tip"></div>
+        </aside>
+      </div>
 
       <div class="rack-zone" id="rack-zone">
         <div class="magnet-rack" id="magnet-rack" role="group" aria-label="Porcelain Magnet Rack"></div>
@@ -116,8 +128,12 @@
   <h2 data-i18n="pause.title">Desk Settings</h2>
   <div class="pause-rows">
     <label class="pause-toggle">
+      <input type="checkbox" id="toggle-study" checked />
+      <span data-i18n="pause.study">Study Mode (English + Grammar)</span>
+    </label>
+    <label class="pause-toggle" id="toggle-pinyin-row">
       <input type="checkbox" id="toggle-pinyin" checked />
-      <span data-i18n="pause.pinyin">Tone-Marked Pinyin</span>
+      <span id="toggle-pinyin-label" data-i18n="pause.pinyin">Tone-Marked Pinyin</span>
     </label>
     <label class="pause-toggle">
       <input type="checkbox" id="toggle-sound" />
@@ -133,7 +149,18 @@
 
 <script src="ga-kernel.js"></script>
 <script src="env-runtime.js"></script>
+<dialog id="study-guide" class="study-guide-dialog" aria-labelledby="study-guide-title">
+  <div class="guide-shell">
+    <header class="guide-header">
+      <h2 id="study-guide-title" data-i18n="guide.title">Mandarin Blueprint &amp; Pinyin Guide</h2>
+      <button type="button" id="close-study-guide" class="tool-btn guide-close-btn" data-i18n="action.close">Close</button>
+    </header>
+    <div class="guide-body" id="study-guide-body"></div>
+  </div>
+</dialog>
+
 <script src="rules.js"></script>
+<script src="study-data.js"></script>
 <script src="i18n.js"></script>
 <script src="main.js"></script>
 </body>

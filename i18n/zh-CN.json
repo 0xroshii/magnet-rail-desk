@@ -44,5 +44,19 @@
   "end.won.title": "高峰清零",
   "end.won.sub": "18课语法全部通关，16位乘客准点放行。",
   "end.lost.title": "轨道卡死",
-  "end.lost.sub": "累计3次卡轨，换乘窗口暂停发车。"
+  "end.lost.sub": "累计3次卡轨，换乘窗口暂停发车。",
+  "action.study": "学习",
+  "action.guide": "指南",
+  "action.speak": "朗读",
+  "action.close": "关闭",
+  "pause.study": "学习模式（英文释义与语法）",
+  "pause.pinyinLocked": "声调拼音（学习模式常开）",
+  "guide.title": "汉语蓝图与拼音指南",
+  "guide.howToPlay": "玩法说明",
+  "guide.tones": "五声调与色标",
+  "guide.stpmvo": "STPMVO 语序蓝图",
+  "guide.sounds": "易混拼音发音",
+  "guide.waves": "8 组班次句型",
+  "guide.toneNote": "开启窗口音效即可点击试听本地普通话朗读。",
+  "blueprint.label": "句型"
 }
