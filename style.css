@@ -858,3 +858,14 @@ body[data-study="1"] .pinyin-switch { display: none }
   [data-study="1"] #rail-track .tile-hanzi { font-size: 16px }
   #bp-formula, #sentence-blueprint { font-size: 10.5px }
 }
+
+/* HSK 1 Grammar Track: five group levels beneath the classic 3 × 3 timetable */
+.levels-track { margin: 18px 0 4px; font: 700 15px var(--display); letter-spacing: .04em; color: var(--green) }
+.levels-track + .levels-note { margin: 0 0 12px }
+.hsk-grid .level-card { background: #fff8e8; border-color: #e7c98b }
+.hsk-grid .level-card:hover { border-color: var(--orange) }
+/* Three cover actions on phones: keep labels on one line and let the HSK button wrap to its own row. */
+@media (max-width: 460px) {
+  .welcome-actions { flex-wrap: wrap }
+  .welcome-actions button { white-space: nowrap }
+}

@@ -11,7 +11,7 @@
         type: 'object',
         required: ['waveIndex', 'cleared', 'quota', 'jams', 'brass', 'stagedCount', 'draftVerdict', 'staged', 'commuters', 'rack'],
         properties: {
-          waveIndex: { type: 'integer', minimum: 0, maximum: 8 },
+          waveIndex: { type: 'integer', minimum: 0, maximum: rules.WAVES.length - 1 },
           cleared: { type: 'integer', minimum: 0 },
           quota: { type: 'integer', minimum: 1 },
           jams: { type: 'integer', minimum: 0, maximum: 6 },
@@ -41,22 +41,25 @@
   };
 
   let K;
-  // Level select: a reset may begin at any wave. The kernel applies it before announcing the reset,
+  // Level select: a reset may begin at any level's first wave. The kernel applies it before announcing the reset,
   // so every view renders the chosen level once and Restart replays the same level.
-  const LEVELS = rules.WAVES.length;
+  // Levels 1-9 are the classic waves; levels 10-14 are the five HSK 1 Grammar Track groups.
+  const LEVEL_STARTS = rules.LEVEL_STARTS;
+  const LEVELS = LEVEL_STARTS.length;
+  const CLASSIC_LEVELS = rules.CLASSIC_WAVES;
   const clampLevel = (k) => Math.max(0, Math.min(LEVELS - 1, Math.floor(Number(k)) || 0));
   let pendingWave = 0;
   const runtime = window.GACreateRuntime(
     ENV_MANIFEST,
     { id: ENV_MANIFEST.id, version: ENV_MANIFEST.version },
     (def) => (K = window.GAKernel(def, (resetState) => (seed) =>
-      resetState(seed, pendingWave ? (S) => rules.startAtWave(S, pendingWave) : undefined))),
+      resetState(seed, pendingWave ? (S) => rules.startAtWave(S, LEVEL_STARTS[pendingWave]) : undefined))),
     rules,
   );
 
   const params = new URLSearchParams(location.search);
   const initialSeed = Number(params.get('seed')) || 7;
-  // ?wave=1..9 links straight to a level; it also becomes the level a bare reset returns to.
+  // ?wave=1..14 links straight to a level; it also becomes the level a bare reset returns to.
   const defaultWave = params.has('wave') ? clampLevel(Number(params.get('wave')) - 1) : 0;
 
   let lastSteppedActionId = '';
@@ -443,16 +446,15 @@
     return node;
   };
 
-  // Nine always-open levels: the cover's route strip, the in-game level dialog and the guide all use these.
-  const levelCode = (k) => {
-    const code = rules.WAVES[k].bayCode;
-    return isZh() ? '第' + code.slice(3) + '课' : code;
-  };
+  // Always-open levels: the cover's route strip (classic levels), the in-game level dialog and the guide all use these.
+  const bayLabel = (code) => isZh() && /^CH /.test(code) ? '第' + code.slice(3) + '课' : code;
+  const levelCode = (k) => k < CLASSIC_LEVELS ? bayLabel(rules.WAVES[LEVEL_STARTS[k]].bayCode) : 'HSK 1 · ' + (k - CLASSIC_LEVELS + 1) + '/' + (LEVELS - CLASSIC_LEVELS);
   const levelTopic = (k) => T('topic.' + k);
   const levelLabel = (k) => T('levels.level', {n: k + 1}) + ' · ' + levelCode(k) + ' · ' + levelTopic(k);
-  const currentLevel = () => clampLevel(K.S?.startWave || 0);
+  const currentLevel = () => rules.levelOfWave(K.S?.startWave || 0);
 
-  const stops = rules.WAVES.map((w, k) => {
+  const stops = LEVEL_STARTS.slice(0, CLASSIC_LEVELS).map((start, k) => {
+    const w = rules.WAVES[start];
     const button = make('button', 'stop');
     button.type = 'button';
     button.dataset.level = k;
@@ -466,7 +468,7 @@
   });
 
   function paintLevels(S) {
-    const level = clampLevel(S.startWave || 0);
+    const level = rules.levelOfWave(S.startWave || 0);
     stops.forEach((button, k) => {
       const on = k === level;
       button.setAttribute('aria-pressed', on);
@@ -477,7 +479,7 @@
     $('level-caption').textContent = levelLabel(level);
     const start = document.querySelector('[data-ga-ui="start"]');
     start.textContent = level ? T('action.startLevel', {n: level + 1}) : T('action.start');
-    $('goal').textContent = T('goal.level', {q: rules.remainingQuota(level)});
+    $('goal').textContent = T('goal.level', {q: rules.remainingQuota(LEVEL_STARTS[level])});
   }
 
   function selectLevel(k) {
@@ -496,20 +498,24 @@
   function renderLevelGrid() {
     const level = currentLevel();
     const playing = document.documentElement.dataset.gaState !== 'ready';
-    $('level-grid').replaceChildren(...rules.WAVES.map((w, k) => {
+    const card = (k) => {
+      const w = rules.WAVES[LEVEL_STARTS[k]];
       const button = make('button', 'level-card');
       button.type = 'button';
       button.dataset.level = k;
       button.dataset.shift = w.shiftIndex;
       if (k === level && playing) button.setAttribute('aria-current', 'true');
-      button.setAttribute('aria-label', levelLabel(k) + ' · ' + T('levels.commuters', {q: rules.remainingQuota(k)}));
+      button.setAttribute('aria-label', levelLabel(k) + ' · ' + T('levels.commuters', {q: rules.remainingQuota(LEVEL_STARTS[k])}));
       button.append(make('span', 'level-num', T('levels.level', {n: k + 1})), make('b', 'level-code', levelCode(k)),
         make('span', 'level-topic', levelTopic(k)));
       button.addEventListener('click', () => playLevel(k));
       const li = make('li', '');
       li.append(button);
       return li;
-    }));
+    };
+    const levels = Array.from({length: LEVELS}, (_, k) => k);
+    $('level-grid').replaceChildren(...levels.slice(0, CLASSIC_LEVELS).map(card));
+    $('level-grid-hsk').replaceChildren(...levels.slice(CLASSIC_LEVELS).map(card));
   }
   function openLevels() {
     if (levelsDialog.open) return;
@@ -676,8 +682,8 @@
     el.meterJams.dataset.gaLevel = S.jams >= S.maxJams - 1 ? 'danger' : S.jams ? 'caution' : 'ok';
     $('booth').dataset.shift = S.shiftIndex;
     el.shiftClock.textContent = S.shiftTime;
-    el.bayCode.textContent = isZh() ? '第' + S.bayCode.slice(3) + '课' : S.bayCode;
-    $('topic').textContent = T('topic.' + S.waveIndex % rules.WAVES.length);
+    el.bayCode.textContent = bayLabel(S.bayCode);
+    $('topic').textContent = T('topic.' + rules.levelOfWave(S.waveIndex));
     $('level-switch').setAttribute('aria-label', T('levels.switch') + ' · ' + el.bayCode.textContent + ' · ' + $('topic').textContent);
     $('level-switch').title = T('levels.switch');
     el.linUnit.dataset.mood = S.linMood;
@@ -935,24 +941,33 @@
     const wavesObj = STUDY.waves || {};
     const ruleWaves = (rules && rules.WAVES) || [];
     const waveEntries = ruleWaves.length
-      ? ruleWaves.filter((rw) => wavesObj[rw.id]).map((rw) => [rw.id, wavesObj[rw.id], rw])
+      ? ruleWaves.filter((rw) => wavesObj[rw.id] && rw.shiftIndex < 6).map((rw) => [rw.id, wavesObj[rw.id], rw])
       : Object.entries(wavesObj);
+    // HSK 1 Grammar Track: one card per group (105 sentence waves would swamp the guide).
+    const track = window.HSK1_TRACK || {groups: [], words: []};
+    track.groups.forEach((g, i) => {
+      const k = CLASSIC_LEVELS + i;
+      const words = track.words.filter((w) => w.group === g[0]).map((w) => w.hanzi).join(' · ');
+      waveEntries.push(['hsk1-group-' + (i + 1), {titleEn: g[1] + ' (' + g[2] + ')', formulaEn: g[3], methodEn: g[4] + ' ' + words},
+        {bayCode: levelCode(k), level: k}]);
+    });
     if (waveEntries.length) {
       const sec = mkSec('guide.waves');
       const list = document.createElement('div');
       list.className = 'guide-wave-list';
       waveEntries.forEach(([wid, w, rw], i) => {
         const item = document.createElement('div');
-        item.className = 'guide-wave-card' + (S && S.waveId === wid ? ' active' : '');
+        const k = rw && rw.level != null ? rw.level : rules.levelOfWave(ruleWaves.indexOf(rw));
+        const active = S && (rw && rw.level != null ? rules.levelOfWave(S.waveIndex) === k : S.waveId === wid);
+        item.className = 'guide-wave-card' + (active ? ' active' : '');
         item.dataset.waveId = wid;
         const title = document.createElement('div');
         title.className = 'guide-wave-title';
-        const tag = `Wave ${i + 1}${rw && rw.bayCode ? ` \u00b7 ${rw.bayCode}` : ''}`;
+        const tag = `${rw && rw.level != null ? T('levels.level', {n: k + 1}) : `Wave ${i + 1}`}${rw && rw.bayCode ? ` \u00b7 ${rw.bayCode}` : ''}`;
         title.textContent = `${tag} \u00b7 ${w.titleEn} \u2014 ${w.formulaEn}`;
         const tip = document.createElement('div');
         tip.className = 'guide-wave-tip';
         tip.textContent = w.methodEn;
-        const k = ruleWaves.indexOf(rw);
         item.append(title, tip);
         if (k >= 0) {
           const play = document.createElement('button');

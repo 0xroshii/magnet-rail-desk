@@ -71,6 +71,7 @@ Rail Desk</h2>
       <div class="welcome-actions">
         <button class="primary arrow" data-ga-ui="start" data-i18n="action.start" disabled>Start shift</button>
         <button id="guide-open" class="secondary" data-guide><svg><use href="#book"/></svg><span data-i18n="play.title">How to play</span></button>
+        <button id="hsk-open" type="button" class="secondary toggles" data-levels><svg><use href="#route-map"/></svg><span data-i18n="levels.hskOpen">HSK 1 Track</span></button>
       </div>
     </div>
   </div>
@@ -182,6 +183,9 @@ Rail Desk</h2>
     <h2 id="levels-title" data-i18n="levels.title"></h2>
     <p class="levels-note" data-i18n="levels.note"></p>
     <ol id="level-grid" class="level-grid"></ol>
+    <h3 class="levels-track" data-i18n="levels.hsk"></h3>
+    <p class="levels-note" data-i18n="levels.hskNote"></p>
+    <ol id="level-grid-hsk" class="level-grid hsk-grid"></ol>
   </form>
 </dialog>
 <dialog id="study-guide" aria-labelledby="study-guide-title">
@@ -194,6 +198,7 @@ Rail Desk</h2>
 </dialog>
 <script src="ga-kernel.js"></script>
 <script src="env-runtime.js"></script>
+<script src="hsk1-data.js"></script>
 <script src="rules.js"></script>
 <script src="study-data.js"></script>
 <script src="i18n.js"></script>

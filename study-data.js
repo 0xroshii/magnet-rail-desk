@@ -704,4 +704,36 @@
     ]
   }
 };
+
+  const track = window.HSK1_TRACK;
+  const roles = {
+    bp_pronouns: 'Pronoun', bp_demonstratives_locations: 'Demonstrative / Location',
+    bp_particles_classifiers_adverbs: 'Particle / Classifier / Adverb',
+    bp_time_of_day: 'Time', bp_core_verbs_modals: 'Verb / Modal',
+  };
+  track.groups.forEach((group, groupIndex) => {
+    const peers = track.words.filter((word) => word.group === group[0]);
+    peers.forEach((word, index) => {
+      const id = `hsk1-${groupIndex + 1}-${index + 1}`;
+      const fullPy = [word.prefixPy, word.pinyin, word.tailPy].filter(Boolean).join(' ');
+      const fullHanzi = word.prefix + word.hanzi + word.tail;
+      const hint = `${word.pinyin} (${word.en}): ${word.hanzi} is a ${roles[word.group].toLowerCase()} in ${fullHanzi}.`;
+      window.STUDY_DATA.tiles[`${id}-word`] = { en: word.en, role: roles[word.group], soundTip: hint, pySegs: word.pinyin };
+      window.STUDY_DATA.tiles[`${id}-tail`] = { en: 'sentence ending', role: 'Ending', soundTip: `Say the whole sentence: ${fullPy}`, pySegs: word.tailPy };
+      if (word.prefix) window.STUDY_DATA.tiles[`${id}-prefix`] = { en: 'sentence frame', role: 'Frame', soundTip: `Start with ${word.prefixPy}`, pySegs: word.prefixPy };
+      [1, 2, 3].forEach((offset, n) => {
+        const alt = peers[(index + offset) % peers.length];
+        window.STUDY_DATA.tiles[`${id}-d${n}`] = { en: alt.en, role: roles[alt.group], soundTip: `${alt.pinyin}: ${alt.en}. Compare with ${word.hanzi}.`, pySegs: alt.pinyin };
+      });
+      window.STUDY_DATA.commuters[`${id}-commuter`] = {
+        chipPinyin: fullPy, chipEn: word.fullEn, fullEn: word.fullEn,
+        fullPinyin: fullPy, chipPySegs: fullPy, fullPySegs: fullPy,
+      };
+      window.STUDY_DATA.waves[id] = {
+        titleEn: `${group[1]} · ${word.hanzi} (${word.pinyin})`, formulaEn: `${group[3]} · ${word.hanzi} = ${word.en}`,
+        methodEn: `${group[4]} Build ${fullHanzi} — ${word.fullEn}`,
+        pinyinFocus: hint,
+      };
+    });
+  });
 })();

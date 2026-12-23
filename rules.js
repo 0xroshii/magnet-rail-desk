@@ -1,6 +1,7 @@
 // Magnet Rail Desk (磁铁换乘台) — Pure deterministic 18-chapter Mandarin grammar rules.
 // Covers all 18 Conversational Chinese Grammar chapters across 6 Dongmen Bridge Interchange shifts (9 waves).
 (function (root) {
+  const TRACK = root.HSK1_TRACK || { groups: [], words: [] };
   const SHIFTS = [
     { id: '0600', time: '06:00', nameEn: '06:00 Opening', nameZh: '06:00 首班开闸', chapters: [1, 2, 3] },
     { id: '0800', time: '08:00', nameEn: '08:00 Rush', nameZh: '08:00 早高峰', chapters: [4, 5, 6] },
@@ -8,6 +9,7 @@
     { id: '1200', time: '12:00', nameEn: '12:00 Noon', nameZh: '12:00 午间调度', chapters: [8, 9, 10] },
     { id: '1500', time: '15:00', nameEn: '15:00 Afternoon', nameZh: '15:00 机场专线', chapters: [11, 12, 13] },
     { id: '1800', time: '18:00', nameEn: '18:00 Last Train', nameZh: '18:00 末班收官', chapters: [14, 15, 16, 17, 18] },
+    ...TRACK.groups.map((g, i) => ({ id: `hsk1-${i + 1}`, time: `HSK 1 · ${i + 1}/5`, nameEn: g[1], nameZh: g[2], chapters: [19 + i] })),
   ];
 
   // Every wave supplies 5 magnetic tiles (tile-0 .. tile-4) for a clean, generalizable 10-action desk.
@@ -284,6 +286,43 @@
     },
   ];
 
+  TRACK.groups.forEach((group, groupIndex) => {
+    const peers = TRACK.words.filter((word) => word.group === group[0]);
+    peers.forEach((word, index) => {
+      const id = `hsk1-${groupIndex + 1}-${index + 1}`;
+      const target = `${id}-word`;
+      const tail = `${id}-tail`;
+      const alternatives = [1, 2, 3].map((offset) => peers[(index + offset) % peers.length]);
+      WAVES.push({
+        id, shiftIndex: groupIndex + 6, chapters: [19 + groupIndex],
+        bayCode: `HSK 1 · ${groupIndex + 1}/5 · ${index + 1}/${peers.length}`,
+        railPrefix: word.prefix ? [{ id: `${id}-prefix`, hanzi: word.prefix, pinyin: word.prefixPy, slot: 'S', locked: true }] : [],
+        openSlots: [
+          { slot: 'V', role: 'focus', labelEn: 'Focus word', labelZh: '目标词' },
+          { slot: 'O', role: 'ending', labelEn: 'Finish', labelZh: '句尾' },
+        ],
+        rack: [
+          { id: target, hanzi: word.hanzi, pinyin: word.pinyin, slot: 'V', fitting: 'focus', brass: 0 },
+          { id: tail, hanzi: word.tail, pinyin: word.tailPy, slot: 'O', fitting: 'ending', brass: 0 },
+          ...alternatives.map((alt, n) => ({ id: `${id}-d${n}`, hanzi: alt.hanzi, pinyin: alt.pinyin, slot: 'V', fitting: 'contrast', brass: 0 })),
+        ],
+        commuters: [{ id: `${id}-commuter`, cast: 'student', nameEn: 'Learner', nameZh: '学员',
+          chip: `${word.prefix}${word.hanzi}${word.tail}`, icon: 'train', patience: 9, maxPatience: 9,
+          match: [target, tail], chapter: 19 + groupIndex, rewardBrass: 1 }],
+        nextCast: 'student', nextChip: word.hanzi, faults: [],
+      });
+    });
+  });
+
+  // Levels: the 9 classic waves, then one level per HSK 1 group (each group spans its own run of waves).
+  const CLASSIC_WAVES = WAVES.filter((w) => w.shiftIndex < 6).length;
+  const LEVEL_STARTS = WAVES.map((w, i) => i).filter((i) => i < CLASSIC_WAVES || WAVES[i].shiftIndex !== WAVES[i - 1].shiftIndex);
+  function levelOfWave(k) {
+    let level = 0;
+    LEVEL_STARTS.forEach((start, i) => { if (start <= k) level = i; });
+    return level;
+  }
+
   // 9 waves × 2 commuters = 18 commuters on a clean run from Wave 1.
   const QUOTA = 18;
   const MAX_JAMS = 3;
@@ -316,12 +355,17 @@
   }
 
   // Commuters still ahead when a shift starts at wave k (0-based): Level 1 = 18 … Level 9 = 2.
+  // Classic waves stop at the end of the classic route; an HSK 1 wave runs to the end of its group.
   function clampWave(k) {
     const n = Math.floor(Number(k));
     return Number.isFinite(n) ? Math.max(0, Math.min(WAVES.length - 1, n)) : 0;
   }
   function remainingQuota(k) {
-    return WAVES.slice(clampWave(k)).reduce((sum, w) => sum + w.commuters.length, 0);
+    const start = clampWave(k);
+    const shift = WAVES[start].shiftIndex;
+    let end = start;
+    while (end < WAVES.length && (shift < 6 ? WAVES[end].shiftIndex < 6 : WAVES[end].shiftIndex === shift)) end++;
+    return WAVES.slice(start, end).reduce((sum, w) => sum + w.commuters.length, 0);
   }
 
   function getWave(idx) {
@@ -997,7 +1041,7 @@
 
   const GAME_RULES = {
     init, status, actions, apply, progress, phase, tags,
-    SHIFTS, WAVES, QUOTA, evaluateDraft, predictDeltas, startAtWave, remainingQuota,
+    SHIFTS, WAVES, QUOTA, LEVEL_STARTS, CLASSIC_WAVES, levelOfWave, evaluateDraft, predictDeltas, startAtWave, remainingQuota,
     structureParameters, setStructureParameter,
     env,
   };
