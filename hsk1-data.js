@@ -58,7 +58,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "You (informal, as opposed to courteous 您) — 你来了"
+      "fullEn": "You have arrived."
     },
     {
       "hanzi": "你们",
@@ -69,7 +69,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "You (plural) — 你们来了"
+      "fullEn": "You (all) have arrived."
     },
     {
       "hanzi": "您",
@@ -80,7 +80,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "You (courteous, as opposed to informal 你) — 您来了"
+      "fullEn": "You (polite) have arrived."
     },
     {
       "hanzi": "他",
@@ -91,7 +91,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "He — 他来了"
+      "fullEn": "He has arrived."
     },
     {
       "hanzi": "它",
@@ -113,7 +113,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "She — 她来了"
+      "fullEn": "She has arrived."
     },
     {
       "hanzi": "他们",
@@ -124,7 +124,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "They — 他们来了"
+      "fullEn": "They have arrived."
     },
     {
       "hanzi": "它们",
@@ -146,7 +146,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "They — 她们来了"
+      "fullEn": "They (women) have arrived."
     },
     {
       "hanzi": "我",
@@ -157,7 +157,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "I — 我来了"
+      "fullEn": "I have arrived."
     },
     {
       "hanzi": "我们",
@@ -168,7 +168,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "来了",
       "tailPy": "lái le",
-      "fullEn": "We — 我们来了"
+      "fullEn": "We have arrived."
     },
     {
       "hanzi": "边",
@@ -773,7 +773,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "我看书",
       "tailPy": "wǒ kàn shū",
-      "fullEn": "Daytime — 白天我看书"
+      "fullEn": "I read during the day."
     },
     {
       "hanzi": "上午",
@@ -784,7 +784,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "我看书",
       "tailPy": "wǒ kàn shū",
-      "fullEn": "Morning — 上午我看书"
+      "fullEn": "I read in the morning."
     },
     {
       "hanzi": "晚上",
@@ -795,7 +795,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "我看书",
       "tailPy": "wǒ kàn shū",
-      "fullEn": "Evening — 晚上我看书"
+      "fullEn": "I read in the evening."
     },
     {
       "hanzi": "下午",
@@ -806,7 +806,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "我看书",
       "tailPy": "wǒ kàn shū",
-      "fullEn": "Afternoon — 下午我看书"
+      "fullEn": "I read in the afternoon."
     },
     {
       "hanzi": "早上",
@@ -817,7 +817,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "我看书",
       "tailPy": "wǒ kàn shū",
-      "fullEn": "Early morning — 早上我看书"
+      "fullEn": "I read early in the morning."
     },
     {
       "hanzi": "时候",
@@ -861,7 +861,7 @@ window.HSK1_TRACK = {
       "prefixPy": "",
       "tail": "我看书",
       "tailPy": "wǒ kàn shū",
-      "fullEn": "Noon — 中午我看书"
+      "fullEn": "I read at noon."
     },
     {
       "hanzi": "找",
