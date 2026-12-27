@@ -1,8 +1,9 @@
 // Magnet Rail Desk (磁铁换乘台) — Pure deterministic 18-chapter Mandarin grammar rules.
 // Covers all 18 Conversational Chinese Grammar chapters across 6 Dongmen Bridge Interchange shifts (9 waves).
 (function (root) {
+  const PACK = root.ACTIVE_LANG_PACK || null;
   const TRACK = root.HSK1_TRACK || { groups: [], words: [] };
-  const SHIFTS = [
+  const SHIFTS = PACK ? PACK.shifts.map((s) => ({ ...s })) : [
     { id: '0600', time: '06:00', nameEn: '06:00 Opening', nameZh: '06:00 首班开闸', chapters: [1, 2, 3] },
     { id: '0800', time: '08:00', nameEn: '08:00 Rush', nameZh: '08:00 早高峰', chapters: [4, 5, 6] },
     { id: '1000', time: '10:00', nameEn: '10:00 Midday', nameZh: '10:00 平峰换乘', chapters: [7] },
@@ -13,7 +14,7 @@
   ];
 
   // Every wave supplies 5 magnetic tiles (tile-0 .. tile-4) for a clean, generalizable 10-action desk.
-  const WAVES = [
+  const WAVES = PACK ? JSON.parse(JSON.stringify(PACK.waves)) : [
     {
       id: 'w1-stpvo-basics',
       shiftIndex: 0,
@@ -286,7 +287,7 @@
     },
   ];
 
-  TRACK.groups.forEach((group, groupIndex) => {
+  if (!PACK) TRACK.groups.forEach((group, groupIndex) => {
     const peers = TRACK.words.filter((word) => word.group === group[0]);
     peers.forEach((word, index) => {
       const id = `hsk1-${groupIndex + 1}-${index + 1}`;
@@ -323,8 +324,8 @@
     return level;
   }
 
-  // 9 waves × 2 commuters = 18 commuters on a clean run from Wave 1.
-  const QUOTA = 18;
+  // 9 waves × 2 commuters = 18 commuters on a clean run from Wave 1 (or pack total).
+  const QUOTA = PACK ? WAVES.reduce((sum, w) => sum + w.commuters.length, 0) : 18;
   const MAX_JAMS = 3;
 
   const STOCK_PARAMS = {
@@ -855,7 +856,9 @@
         faultKind: ev.faultKind,
         en: ev.en,
         zh: ev.zh,
-        sentence: S.railPrefix.map((t) => t.hanzi).join('') + S.staged.map((id) => (getTile(S, id)?.hanzi || '')).join(''),
+        sentence: PACK
+          ? [...S.railPrefix.map((t) => t.hanzi), ...S.staged.map((id) => (getTile(S, id)?.hanzi || ''))].filter(Boolean).join(PACK.joiner ?? ' ')
+          : S.railPrefix.map((t) => t.hanzi).join('') + S.staged.map((id) => (getTile(S, id)?.hanzi || '')).join(''),
       };
 
       if (ev.verdict === 'clear') {

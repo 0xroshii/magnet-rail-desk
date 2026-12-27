@@ -875,3 +875,92 @@ body[data-study="1"] .pinyin-switch { display: none }
   .welcome-actions { flex-wrap: wrap }
   .welcome-actions button { white-space: nowrap }
 }
+
+/* Cover 3-pill language switcher (Mandarin default | Thai | Greek) */
+.lang-pills {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px;
+  margin-top: clamp(12px, 2.2vh, 22px);
+  border-radius: 999px; background: #fff6dfde; border: 1.5px solid #635d4070;
+  box-shadow: 0 2px 6px #3a241012;
+}
+.lang-pill {
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  font-size: clamp(13px, 1.05vw, 15px); font-weight: 650;
+  color: var(--ink); background: transparent; white-space: nowrap;
+  transition: transform .15s;
+}
+.lang-pill[aria-pressed="true"] {
+  background: #0c5045; color: #fffaec; box-shadow: 0 2px 5px #072f2938;
+}
+.lang-pill[aria-pressed="false"]:hover { background: #0c504514 }
+@media (max-aspect-ratio: 6/5), (max-width: 700px) {
+  .lang-pills { margin: clamp(10px, 1.8svh, 18px) auto 0 }
+}
+@media (max-width: 460px) {
+  .lang-pills { max-width: 100%; padding: 3px; gap: 2px }
+  .lang-pill { min-height: 34px; padding: 0 9px; font-size: 12.5px }
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:560px) {
+  .lang-pills { margin-top: 8px; padding: 2px }
+  .lang-pill { min-height: 30px; padding: 0 9px; font-size: 12px }
+}
+
+/* Scoped typography & fit for Thai (th-TH) and Greek (el-GR) packs — zero impact on Mandarin */
+body[data-pack="th-TH"] .tile-hanzi,
+body[data-pack="th-TH"] .phrase,
+body[data-pack="th-TH"] .seal,
+body[data-pack="th-TH"] .example {
+  font-family: "Thonburi", "Sukhumvit Set", "Noto Sans Thai", "Leelawadee UI", var(--body);
+}
+body[data-pack="el-GR"] .tile-hanzi,
+body[data-pack="el-GR"] .phrase,
+body[data-pack="el-GR"] .seal,
+body[data-pack="el-GR"] .example {
+  font-family: var(--body);
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .seal {
+  font-size: min(1.3vw, 2.2vh); line-height: 1.12; letter-spacing: .04em;
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .tile-hanzi {
+  font-size: clamp(16px, 2.15vw, 24px); line-height: 1.28; text-align: center;
+  overflow-wrap: break-word; text-wrap: balance;
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .magnet-tile .tile-hanzi {
+  font-size: clamp(16px, 2.1vw, 23px); line-height: 1.28;
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .magnet-tile .tile-pinyin,
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .rail-slot .tile-pinyin,
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .rail-prefix-tile .tile-pinyin {
+  font-size: clamp(11px, 1.05vw, 14px); line-height: 1.2; overflow-wrap: break-word;
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .pass .phrase {
+  font-size: clamp(16px, 1.45vw, 22px); line-height: 1.28;
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .rail-prefix-tile,
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) .rail-slot {
+  padding: 6px 8px;
+}
+body:is([data-pack="th-TH"], [data-pack="el-GR"]) #magnet-rack.long .magnet-tile {
+  padding-inline: 6px;
+}
+@media (max-width: 760px) {
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .seal { font-size: min(2.9vw, 1.55svh) }
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .tile-hanzi,
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .magnet-tile .tile-hanzi,
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) #magnet-rack.long .tile-hanzi {
+    font-size: clamp(13px, 3.6vw, 17px); line-height: 1.25;
+  }
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .magnet-tile .tile-pinyin,
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .rail-slot .tile-pinyin,
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .rail-prefix-tile .tile-pinyin {
+    font-size: clamp(10px, 2.6vw, 12px);
+  }
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) .pass .phrase {
+    font-size: clamp(13px, 3.6vw, 16px); line-height: 1.25;
+  }
+  body:is([data-pack="th-TH"], [data-pack="el-GR"]) #rail-track .tile-hanzi {
+    font-size: clamp(13px, 3.5vw, 17px); max-width: none;
+  }
+}
+#levels-hsk-section { display: contents }
+#levels-hsk-section[hidden] { display: none !important }

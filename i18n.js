@@ -12,9 +12,11 @@
   }
 
   function makeTranslator(lang, table) {
+    const packOverrides = lang === 'en' && window.ACTIVE_LANG_PACK && window.ACTIVE_LANG_PACK.i18n;
+    const merged = packOverrides ? { ...table, ...packOverrides } : table;
     function t(key, vars = {}) {
-      if (!Object.hasOwn(table, key)) throw new Error(`Missing ${lang} translation: ${key}`);
-      return table[key].replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
+      if (!Object.hasOwn(merged, key)) throw new Error(`Missing ${lang} translation: ${key}`);
+      return merged[key].replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
     }
     t.lang = lang;
     return t;

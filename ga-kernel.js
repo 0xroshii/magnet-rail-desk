@@ -79,7 +79,9 @@
     const pathname = location.pathname;
     const directoryEntry = /\/(?:index\.html)?$/.test(pathname);
     const page = directoryEntry ? pathname.replace(/\/(?:index\.html)?$/, '') : pathname;
-    const prefix = 'ga-history:' + encodeURIComponent(page) + ':';
+    const packSuffix = (window.MULTILANG_ACTIVE && window.MULTILANG_ACTIVE !== 'zh-CN')
+      ? (':' + window.MULTILANG_ACTIVE) : '';
+    const prefix = 'ga-history' + packSuffix + ':' + encodeURIComponent(page) + ':';
     const session = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     let sequence = 0;
     let unsaved = [];
@@ -115,7 +117,7 @@
       read,
       matches: (key) => key === null || key.startsWith(prefix),
       append(outcome, { cleared, quota, good = cleared, target = quota }) {
-        const key = prefix + session + '-' + String(++sequence).padStart(10, '0');
+        const key = prefix + session + '-' + String(++sequence).padStart(10, '0') + packSuffix;
         const at = Date.now();
         const [latest] = read();
         // Use the wall clock for display and advance from the last saved position for ordering.

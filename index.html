@@ -65,9 +65,14 @@
       <div class="lockup">
         <h2 data-i18n="cover.title">Magnet
 Rail Desk</h2>
-        <span class="seal" lang="zh-CN" aria-hidden="true">东门<br>车站</span>
+        <span id="cover-seal" class="seal" lang="zh-CN" aria-hidden="true">东门<br>车站</span>
       </div>
       <p id="goal" data-ga-goal data-i18n="goal.default"></p>
+      <div id="lang-pills" class="lang-pills toggles" role="group" aria-label="Course language">
+        <button type="button" class="lang-pill" data-pack-lang="zh-CN" aria-pressed="false">中文 Mandarin</button>
+        <button type="button" class="lang-pill" data-pack-lang="th-TH" aria-pressed="false">ไทย Thai</button>
+        <button type="button" class="lang-pill" data-pack-lang="el-GR" aria-pressed="false">Ελληνικά Greek</button>
+      </div>
       <div class="welcome-actions">
         <button class="primary arrow" data-ga-ui="start" data-i18n="action.start" disabled>Start shift</button>
         <button id="guide-open" class="secondary" data-guide><svg><use href="#book"/></svg><span data-i18n="play.title">How to play</span></button>
@@ -141,7 +146,7 @@ Rail Desk</h2>
     <button class="close" data-i18n-label="close"><svg><use href="#x"/></svg></button>
     <div class="kicker" data-i18n="subtitle"></div>
     <h2 id="guide-heading" data-i18n="play.title"></h2>
-    <div class="example" lang="zh-CN">我 <b>今天在家</b> <b>吃面</b></div>
+    <div id="guide-example" class="example" lang="zh-CN">我 <b>今天在家</b> <b>吃面</b></div>
     <ol><li data-i18n="guide.match"></li><li data-i18n="guide.dispatch"></li><li data-i18n="guide.edit"></li><li data-i18n="guide.wait"></li></ol>
     <p class="shortcuts" data-i18n="guide.keys"></p>
     <button type="button" data-study-guide class="guide-access"><svg><use href="#book"/></svg><span data-i18n="guide.title"></span></button>
@@ -183,9 +188,11 @@ Rail Desk</h2>
     <h2 id="levels-title" data-i18n="levels.title"></h2>
     <p class="levels-note" data-i18n="levels.note"></p>
     <ol id="level-grid" class="level-grid"></ol>
-    <h3 class="levels-track" data-i18n="levels.hsk"></h3>
-    <p class="levels-note" data-i18n="levels.hskNote"></p>
-    <ol id="level-grid-hsk" class="level-grid hsk-grid"></ol>
+    <div id="levels-hsk-section">
+      <h3 class="levels-track" data-i18n="levels.hsk"></h3>
+      <p class="levels-note" data-i18n="levels.hskNote"></p>
+      <ol id="level-grid-hsk" class="level-grid hsk-grid"></ol>
+    </div>
   </form>
 </dialog>
 <dialog id="study-guide" aria-labelledby="study-guide-title">
@@ -196,6 +203,7 @@ Rail Desk</h2>
     <div id="study-guide-body"></div>
   </div>
 </dialog>
+<script src="packs-multilang.js"></script>
 <script src="ga-kernel.js"></script>
 <script src="env-runtime.js"></script>
 <script src="hsk1-data.js"></script>

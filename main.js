@@ -2,6 +2,9 @@
 (async function () {
   const rules = window.GAME_RULES;
   const STUDY = window.STUDY_DATA;
+  const PACK = window.ACTIVE_LANG_PACK || null;
+  const ACTIVE_PACK_LANG = PACK ? PACK.lang : 'zh-CN';
+  document.body.dataset.pack = ACTIVE_PACK_LANG;
   const ENV_MANIFEST = {
     id: 'mandarin-blueprint',
     version: '0.1.0',
@@ -128,15 +131,57 @@
 
   };
 
-  const STUDY_STORAGE_KEY = 'mandarin-blueprint.study';
+  const STUDY_STORAGE_KEY = PACK ? `mandarin-blueprint.study:${PACK.lang}` : 'mandarin-blueprint.study';
+  // Sync cover language pills & pack chrome before async i18n wait (zero initial flash)
+  const langPills = $('lang-pills');
+  if (langPills) {
+    for (const pill of langPills.querySelectorAll('.lang-pill')) {
+      pill.setAttribute('aria-pressed', String(pill.dataset.packLang === ACTIVE_PACK_LANG));
+      pill.addEventListener('click', () => {
+        const nextPack = pill.dataset.packLang;
+        if (!nextPack || nextPack === ACTIVE_PACK_LANG) return;
+        const u = new URL(window.location.href);
+        u.searchParams.delete('wave');
+        if (nextPack === 'zh-CN') u.searchParams.delete('lang');
+        else u.searchParams.set('lang', nextPack);
+        window.location.assign(u.toString());
+      });
+    }
+  }
+  if (PACK) {
+    if (el.langToggle) el.langToggle.hidden = true;
+    const hskOpen = $('hsk-open');
+    if (hskOpen) hskOpen.hidden = true;
+    const hskSec = $('levels-hsk-section');
+    if (hskSec) hskSec.hidden = true;
+    const seal = $('cover-seal');
+    if (seal && Array.isArray(PACK.sealLines)) {
+      seal.lang = PACK.lang;
+      seal.replaceChildren(
+        document.createTextNode(PACK.sealLines[0] || ''),
+        document.createElement('br'),
+        document.createTextNode(PACK.sealLines[1] || ''),
+      );
+    }
+    const gEx = $('guide-example');
+    if (gEx && PACK.guideExample) {
+      gEx.lang = PACK.lang;
+      gEx.replaceChildren(document.createTextNode(PACK.guideExample.prefix + ' '));
+      for (const piece of PACK.guideExample.tiles || []) {
+        const b = document.createElement('b');
+        b.textContent = piece;
+        gEx.append(b, document.createTextNode(' '));
+      }
+    }
+  }
   let userToggledPinyin = false;
   let T = (k) => k;
-  let lang = /^zh/i.test(params.get('lang') || '') ? 'zh-CN' : 'en';
+  let lang = (!PACK && /^zh/i.test(params.get('lang') || '')) ? 'zh-CN' : 'en';
   if (window.GAI18n) {
     T = await window.GAI18n;
     lang = T.lang || lang;
   }
-  const isZh = () => /^zh/i.test(lang);
+  const isZh = () => !PACK && /^zh/i.test(lang);
   let studyExplicit = false;
   let studyEnabled = !isZh();
   let savedPinyinPref = !isZh();
@@ -219,9 +264,16 @@
   }
   initStudyState();
 
-  // Tone-colored Pinyin & local zh-CN Speech helpers
+  // Tone/stress-colored romanization & local speech synthesis helpers
   function getSyllableTone(syl) {
     const nfd = String(syl || '').normalize('NFD');
+    if (PACK && PACK.lang === 'th-TH') {
+      if (nfd.includes('\u0301')) return 1; // Thai high tone
+      if (nfd.includes('\u030c')) return 2; // Thai rising tone
+      if (nfd.includes('\u0300')) return 3; // Thai low tone
+      if (nfd.includes('\u0302')) return 4; // Thai falling tone
+      return 5; // Thai mid tone
+    }
     if (nfd.includes('\u0304')) return 1;
     if (nfd.includes('\u0301')) return 2;
     if (nfd.includes('\u030c')) return 3;
@@ -245,15 +297,21 @@
       });
     });
   }
+  const targetSpeechLang = PACK ? PACK.speechLang : 'zh-CN';
+  const speechPrefix = targetSpeechLang.split('-')[0].toLowerCase();
   let cachedLocalZhVoice = null;
   function pickLocalZhVoice() {
     if (!('speechSynthesis' in window)) return null;
     try {
       const voices = window.speechSynthesis.getVoices() || [];
       if (!voices.length) return cachedLocalZhVoice;
-      const exact = voices.find((v) => v.localService && /^zh[-_]?(CN|Hans)$/i.test(v.lang));
-      const anyZh = voices.find((v) => v.localService && /^zh/i.test(v.lang));
-      cachedLocalZhVoice = exact || anyZh || null;
+      const exactRe = targetSpeechLang === 'zh-CN'
+        ? /^zh[-_]?(CN|Hans)$/i
+        : new RegExp('^' + targetSpeechLang.replace('-', '[-_]') + '$', 'i');
+      const prefixRe = new RegExp('^' + speechPrefix + '([-_]|$)', 'i');
+      const exact = voices.find((v) => v.localService && exactRe.test(v.lang));
+      const anyMatch = voices.find((v) => v.localService && prefixRe.test(v.lang));
+      cachedLocalZhVoice = exact || anyMatch || null;
       return cachedLocalZhVoice;
     } catch { return null; }
   }
@@ -274,7 +332,7 @@
       if (!voice) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(clean);
-      u.lang = voice.lang || 'zh-CN';
+      u.lang = voice.lang || targetSpeechLang;
       u.voice = voice;
       u.rate = 0.9;
       window.speechSynthesis.speak(u);
@@ -535,7 +593,7 @@
     const details = make('div', 'pass-info');
     const name = make('span', 'name', isZh() ? c.nameZh : c.nameEn);
     const phrase = make('strong', 'phrase', c.chip);
-    phrase.lang = 'zh-CN';
+    phrase.lang = ACTIVE_PACK_LANG;
     const patience = make('span', 'patience');
     patience.role = 'img';
     patience.title = T('patience') + ' ' + c.patience + '/' + c.maxPatience;
@@ -553,7 +611,7 @@
 
   function tileFace(node, tile) {
     const hanzi = make('span', 'tile-hanzi', tile.hanzi);
-    hanzi.lang = 'zh-CN';
+    hanzi.lang = ACTIVE_PACK_LANG;
     node.dataset.length = tile.hanzi.length;
     const info = STUDY.tiles[tile.id];
     const py = make('span', 'tile-pinyin');
@@ -659,7 +717,7 @@
     if (fault || lesson.dataset.wave !== S.waveId || lesson.dataset.fault || !studyEnabled) lesson.open = !!fault && studyEnabled;
     lesson.dataset.wave = S.waveId;
     lesson.dataset.fault = fault || '';
-    el.speakSentence.dataset.hanzi = parts.map(t => t?.hanzi || '').join('');
+    el.speakSentence.dataset.hanzi = parts.map(t => t?.hanzi || '').filter(Boolean).join(PACK ? (PACK.joiner ?? ' ') : '');
     el.speakSentence.title = T(audioEnabled ? 'action.speak' : 'voice.mute');
   }
 
@@ -689,8 +747,10 @@
     el.linUnit.dataset.mood = S.linMood;
     el.commuterLedge.replaceChildren(...S.commuters.map(c => passenger(c, S)));
 
-    const opening = S.waveIndex === 0 && S.commuters.some(c => c.id === 'nurse-home');
-    const prompt = !opening || S.staged[1] ? null : S.staged[0] === 'jintianzaijia' ? 'second' : !S.staged[0] ? 'first' : null;
+    const openCommuterId = PACK ? PACK.opening.commuterId : 'nurse-home';
+    const openFirstTileId = PACK ? PACK.opening.firstTileId : 'jintianzaijia';
+    const opening = S.waveIndex === 0 && S.commuters.some(c => c.id === openCommuterId);
+    const prompt = !opening || S.staged[1] ? null : S.staged[0] === openFirstTileId ? 'second' : !S.staged[0] ? 'first' : null;
     paintRail(S, byId);
     renderLesson(S);
     paintRack(S, byId, prompt);
@@ -944,7 +1004,7 @@
       ? ruleWaves.filter((rw) => wavesObj[rw.id] && rw.shiftIndex < 6).map((rw) => [rw.id, wavesObj[rw.id], rw])
       : Object.entries(wavesObj);
     // HSK 1 Grammar Track: one card per group (105 sentence waves would swamp the guide).
-    const track = window.HSK1_TRACK || {groups: [], words: []};
+    const track = !PACK ? (window.HSK1_TRACK || {groups: [], words: []}) : {groups: [], words: []};
     track.groups.forEach((g, i) => {
       const k = CLASSIC_LEVELS + i;
       const words = track.words.filter((w) => w.group === g[0]).map((w) => w.hanzi).join(' · ');

@@ -1,5 +1,9 @@
 // Magnet Rail Desk — Study Mode Pinyin, English Glosses & Grammar Blueprint Data
 (function () {
+  if (window.ACTIVE_LANG_PACK && window.ACTIVE_LANG_PACK.study) {
+    window.STUDY_DATA = window.ACTIVE_LANG_PACK.study;
+    return;
+  }
   window.STUDY_DATA = {
   "tiles": {
     "p-wo": {
